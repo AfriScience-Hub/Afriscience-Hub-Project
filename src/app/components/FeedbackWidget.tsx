@@ -219,11 +219,11 @@ export function FeedbackWidget() {
 
           {type === 'Report' && (
             <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-              <Label htmlFor="referenceNo">Booking Reference No. or Username</Label>
+              <Label htmlFor="referenceNo">Invoice No. | ID Tag | Username</Label>
               <div className="relative">
                 <Input
                   id="referenceNo"
-                  placeholder="e.g. REF-12345 or @username"
+                  placeholder="e.g. INV-12345, ID-12345 or @username"
                   className="bg-white pr-10"
                   value={referenceNo}
                   onChange={(e) => setReferenceNo(e.target.value)}
@@ -239,7 +239,7 @@ export function FeedbackWidget() {
                 </p>
               ) : (
                 <p className="text-xs text-slate-500">
-                  Enter the booking reference or username so we can locate the entry.
+                  Enter the invoice number, ID tag or username so we can locate the entry.
                 </p>
               )}
             </div>

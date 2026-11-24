@@ -122,7 +122,7 @@ export default function ScientistEditForm({ value, onChange }: Props) {
           <label className="block"><span className={labelCls}>E-mail</span>
             <input type="email" className={inputCls} value={value.email} onChange={(e) => set({ email: e.target.value })} />
           </label>
-          <label className="block"><span className={labelCls}>Phone</span>
+          <label className="block"><span className={labelCls}>Phone Number</span>
             <input className={inputCls} value={value.phone} onChange={(e) => set({ phone: e.target.value })} />
           </label>
           <label className="block sm:col-span-2"><span className={labelCls}>Website</span>

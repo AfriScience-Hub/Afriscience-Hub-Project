@@ -128,6 +128,8 @@ export function useScientistOptions() {
   const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const isFieldScoped = activeTab === 'Profession';
@@ -325,6 +327,27 @@ export function useScientistOptions() {
     }
   };
 
+  const confirmDelete = async () => {
+    if (!deleting || deletingBusy) return;
+    setDeletingBusy(true);
+    try {
+      if (isFieldScoped) {
+        await api.delete(`/scientists/professions/${deleting.id}`);
+      } else {
+        const type = OPTION_TYPES[activeTab];
+        if (!type) throw new Error('This tab does not support deleting entries.');
+        await api.delete(`/scientists/options/${type}/${deleting.id}`);
+      }
+      toast.success(`${TAB_SINGULAR[activeTab]} deleted.`);
+      setDeleting(null);
+      refreshActiveTab();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setDeletingBusy(false);
+    }
+  };
+
   const openCreate = () => {
     if (addDisabled) {
       toast.error('Add a field first, then add a profession under it.');
@@ -421,6 +444,10 @@ export function useScientistOptions() {
     setPriceSide,
     handleSave,
     handleToggleStatus,
+    deleting,
+    setDeleting,
+    deletingBusy,
+    confirmDelete,
     openCreate,
     openCreateUnder,
     openEdit,

@@ -2,13 +2,14 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { CATEGORIES } from '@/app/data/mockData';
+import { CATEGORIES, INSTITUTES, INNOVATIONS, SPECIALIST_CENTERS } from '@/app/data/mockData';
 
-const CATEGORY_IMAGES: Record<string, string> = {
-  institutes: 'https://images.unsplash.com/photo-1762657865476-00693485adfa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
+const CATEGORY_IMAGES: Record<string, string | undefined> = {
+  // Section thumbnails reuse the main image of each feature's first listing.
+  institutes: INSTITUTES[0]?.image,
   scientists: 'https://images.unsplash.com/photo-1630959301035-27da17911d17?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
-  centers: 'https://images.unsplash.com/photo-1761234852472-85aeea9c3eac?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
-  innovations: 'https://images.unsplash.com/photo-1582638423482-a90640357638?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
+  centers: SPECIALIST_CENTERS[0]?.image,
+  innovations: INNOVATIONS[0]?.image,
   competitions: 'https://images.unsplash.com/photo-1682617367276-bbacadf73747?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
   voting: 'https://images.unsplash.com/photo-1747172556725-296efe1bfe78?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
   awards: 'https://images.unsplash.com/photo-1715173679369-18006e84d6a8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
@@ -18,8 +19,22 @@ const CATEGORY_IMAGES: Record<string, string> = {
   volunteer: 'https://images.unsplash.com/photo-1645559946960-c002b6e9d559?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400',
 };
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1645559946960-c002b6e9d559?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400';
+const HOME_CATEGORY_IDS = [
+  'institutes', 'scientists', 'centers', 'innovations',
+  'competitions', 'impacts', 'sponsors', 'donate',
+];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  impacts: 'Impact Stories',
+  sponsors: 'Sponsorships',
+  donate: 'Donations',
+};
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1766722906733-609eebf3b63a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=400';
+
+const HOME_CATEGORIES = HOME_CATEGORY_IDS
+  .map((id) => CATEGORIES.find((cat) => cat.id === id))
+  .filter((cat): cat is (typeof CATEGORIES)[number] => Boolean(cat));
 
 export function HomeCategoriesGrid() {
   return (
@@ -29,8 +44,8 @@ export function HomeCategoriesGrid() {
           <h2 className="text-2xl font-bold text-neutral-black sm:text-3xl">Explore Categories</h2>
           <p className="text-slate-500 mt-2">Navigate the AfriScience Hub&reg; ecosystem by category.</p>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {CATEGORIES.map((cat) => (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {HOME_CATEGORIES.map((cat) => (
             <Link key={cat.id} href={cat.path}
               className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-gray-light bg-white transition-all hover:shadow-lg hover:border-brand-red-600/50 hover:-translate-y-1"
             >
@@ -47,7 +62,7 @@ export function HomeCategoriesGrid() {
                 </div>
               </div>
               <div className="p-4 text-center bg-neutral-bg-light group-hover:bg-white transition-colors">
-                <span className="text-sm font-bold text-neutral-black group-hover:text-brand-red-600 transition-colors leading-tight block">{cat.name}</span>
+                <span className="text-sm font-bold text-neutral-black group-hover:text-brand-red-600 transition-colors leading-tight block">{CATEGORY_LABELS[cat.id] ?? cat.name}</span>
               </div>
             </Link>
           ))}

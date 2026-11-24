@@ -16,16 +16,21 @@ import ScientistRowActions from '../components/ScientistRowActions';
 import { useScientistRowActions } from '../components/useScientistRowActions';
 import SubscriptionBadge from '../../afro-innovations/components/SubscriptionBadge';
 import type { AdminScientist } from '../data';
-import { fetchPublicScientistListing, fetchPublicScientistListings } from '../api';
+import {
+  fetchAdminScientistListing,
+  fetchAdminScientistListings,
+  fetchPublicScientistListing,
+  fetchPublicScientistListings,
+} from '../api';
 
 type ViewTab = 'Live' | 'Updated';
-type DisplayStatus = 'Live' | 'Unpublished' | 'Updated';
+type DisplayStatus = 'Live' | 'Unpublished' | 'Adjusted';
 
 const VERIFICATION_OPTIONS = ['All Verification', 'Verified', 'Unverified'];
 const distinctOptions = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 
 function displayStatus(r: AdminScientist): DisplayStatus {
-  if (r.pendingUpdate) return 'Updated';
+  if (String(r.rawStatus || '').toUpperCase() === 'ADJUSTED') return 'Adjusted';
   return r.listingStatus === 'Published' ? 'Live' : 'Unpublished';
 }
 
@@ -54,10 +59,23 @@ export default function AllScientistsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const rows = await fetchPublicScientistListings();
-        if (!cancelled) setRecords(rows);
+        // Live rows come from the public listing endpoint. Adjusted rows only
+        // exist on the admin endpoint, so both are loaded and merged.
+        const [publicRows, adminRows] = await Promise.all([
+          fetchPublicScientistListings(),
+          fetchAdminScientistListings(),
+        ]);
+        if (cancelled) return;
+        const adjusted = adminRows.filter(
+          (row) => String(row.rawStatus || '').toUpperCase() === 'ADJUSTED',
+        );
+        const adjustedIds = new Set(adjusted.map((row) => row.id));
+        setRecords([
+          ...publicRows.filter((row) => !adjustedIds.has(row.id)),
+          ...adjusted,
+        ]);
       } catch (e: any) {
-        toast.error(e?.message || 'Failed to load public scientist listings');
+        toast.error(e?.message || 'Failed to load scientist listings');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,11 +94,15 @@ export default function AllScientistsPage() {
     : distinctOptions(records.filter((r) => r.field === fieldFilter).flatMap((r) => r.professions));
 
   const liveRows = useMemo(
-    () => records.filter((r) => r.listingStatus === 'Published' && !r.pendingUpdate),
+    () => records.filter(
+      (r) => r.listingStatus === 'Published'
+        && !r.pendingUpdate
+        && String(r.rawStatus || '').toUpperCase() !== 'ADJUSTED',
+    ),
     [records]
   );
   const updatedRows = useMemo(
-    () => records.filter((r) => r.pendingUpdate && r.verification === 'Verified'),
+    () => records.filter((r) => String(r.rawStatus || '').toUpperCase() === 'ADJUSTED'),
     [records]
   );
   const viewRows = view === 'Live' ? liveRows : updatedRows;
@@ -109,7 +131,9 @@ export default function AllScientistsPage() {
     const request = ++detailRequest.current;
     setSelected(record);
     try {
-      const detail = await fetchPublicScientistListing(record.id);
+      const detail = String(record.rawStatus || '').toUpperCase() === 'ADJUSTED'
+        ? await fetchAdminScientistListing(record.id)
+        : await fetchPublicScientistListing(record.id);
       if (request !== detailRequest.current) return;
       setSelected(detail);
       setRecords((prev) => prev.map((r) => (r.id === detail.id ? detail : r)));
@@ -270,7 +294,7 @@ export default function AllScientistsPage() {
                       <div className="flex items-center gap-1.5">
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
                           status === 'Live' ? 'bg-emerald-50 text-emerald-700'
-                            : status === 'Updated' ? 'bg-amber-50 text-amber-700'
+                            : status === 'Adjusted' ? 'bg-amber-50 text-amber-700'
                               : 'bg-red-50 text-red-700'
                         }`}>{status}</span>
                         {r.verification === 'Verified' && (

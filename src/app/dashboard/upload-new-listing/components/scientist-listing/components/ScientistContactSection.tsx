@@ -26,6 +26,39 @@ export default function ScientistContactSection({
 
   return (
     <CollapsibleSection title="Contact information" icon={<Globe className="h-5 w-5 text-brand-red-600" />} defaultOpen={false}>
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div>
+          <label className="mb-1 block text-[11px] font-medium text-neutral-gray-medium">Phone Number</label>
+          <input
+            type="tel"
+            value={contact.phone}
+            onChange={(e) => onChange({ phone: e.target.value })}
+            className={inputClass}
+            placeholder="+234 800 000 0000"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-medium text-neutral-gray-medium">E-mail</label>
+          <input
+            type="email"
+            value={contact.email}
+            onChange={(e) => onChange({ email: e.target.value })}
+            className={inputClass}
+            placeholder="you@example.com"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-medium text-neutral-gray-medium">Website</label>
+          <input
+            type="url"
+            value={contact.website}
+            onChange={(e) => onChange({ website: e.target.value })}
+            className={inputClass}
+            placeholder="https://yourwebsite.com"
+          />
+        </div>
+      </div>
+
       <div>
         <label className="block text-sm font-medium text-neutral-black mb-2">
           Social Handles <span className="text-red-500">*</span>{' '}

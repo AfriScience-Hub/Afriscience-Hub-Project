@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import OptionDialog from '../../special-centres/manage-options/components/OptionDialog';
 import PriceSideDialog from '../../special-centres/manage-options/components/PriceSideDialog';
+import ConfirmDelete from '../../special-centres/manage-options/components/ConfirmDelete';
 import SplitPricingTable from './components/SplitPricingTable';
 import {
   MANAGE_TABS, TAB_DESCRIPTIONS, TAB_SINGULAR, TABS_WITHOUT_NOTE,
@@ -136,6 +137,7 @@ export default function ScientistManageOptionsPage() {
               showNote={showNote}
               showNoteInline={s.activeTab === 'Profession'}
               onEdit={s.openEdit}
+              onDelete={(id, name) => s.setDeleting({ id, name })}
               onToggleStatus={s.handleToggleStatus}
               onAddUnder={s.openCreateUnder}
             />
@@ -143,6 +145,13 @@ export default function ScientistManageOptionsPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDelete
+        open={!!s.deleting}
+        name={s.deleting?.name || ''}
+        onCancel={() => { if (!s.deletingBusy) s.setDeleting(null); }}
+        onConfirm={() => { void s.confirmDelete(); }}
+      />
 
       <OptionDialog
         open={s.dialogOpen}

@@ -1,4 +1,4 @@
-export type SubmissionStatus = 'Pending Review' | 'Approved' | 'Rejected' | 'Published';
+export type SubmissionStatus = 'Pending Review' | 'Approved' | 'Rejected' | 'Published' | 'Adjusted';
 export type ListingStatus = 'Published' | 'Pending Review' | 'Unpublished';
 export type Verification = 'Verified' | 'Pending' | 'Unverified';
 
@@ -51,6 +51,10 @@ export interface AdminScientist {
   submitterEmail: string;
   submittedOn: string;
   submittedTime: string;
+  /** Raw creation timestamp, used for sorting and trend charts. */
+  createdAt?: string;
+  /** Raw API status, e.g. ADJUSTED. */
+  rawStatus?: string;
   /** Admin who published the listing, once it is live. */
   publishedBy?: string;
   /** Workflow status while the listing is in review. */

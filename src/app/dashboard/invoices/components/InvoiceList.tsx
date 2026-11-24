@@ -49,16 +49,12 @@ function emptyMessage(tab: InvoiceTab): string {
   switch (tab) {
     case 'pending':
       return 'You have no pending invoices or invoice requests.';
-    case 'awaiting':
-      return 'No sent invoices are awaiting confirmation.';
     case 'paid':
       return 'You have not paid or received payment for any invoices yet.';
-    case 'void':
-      return 'No void invoices.';
     case 'rejected':
       return 'No declined invoice requests.';
     case 'cancelled':
-      return 'No cancelled invoice requests.';
+      return 'No cancelled invoices or invoice requests.';
     default:
       return 'No invoices or invoice requests yet.';
   }

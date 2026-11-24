@@ -20,6 +20,7 @@ const STATUS_TONE: Record<SubmissionStatus, string> = {
   Approved: 'bg-emerald-50 text-emerald-700',
   Rejected: 'bg-red-50 text-red-700',
   Published: 'bg-emerald-50 text-emerald-700',
+  Adjusted: 'bg-amber-50 text-amber-700',
 };
 
 /**

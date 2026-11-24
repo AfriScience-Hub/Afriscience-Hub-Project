@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { X, Search, ArrowRight } from 'lucide-react';
 import { Button } from './ui/Button';
 import { SEARCH_CATEGORIES, filterSearchCategories } from './searchCategories';
+import { searchListings } from './searchListings';
 
 interface SearchDirectoryProps {
   isOpen: boolean;
@@ -18,6 +20,7 @@ export function SearchDirectory({ isOpen, onClose }: SearchDirectoryProps) {
   if (!isOpen) return null;
 
   const results = filterSearchCategories(searchQuery);
+  const listingResults = searchListings(searchQuery, 12);
 
   const handleCategoryClick = (path: string) => {
     router.push(path);
@@ -108,6 +111,31 @@ export function SearchDirectory({ isOpen, onClose }: SearchDirectoryProps) {
             </div>
           ))}
         </div>
+
+        {searchQuery.trim() && listingResults.length > 0 && (
+          <div className="max-w-6xl mx-auto mt-10">
+            <h3 className="mb-4 text-lg font-bold text-neutral-black">Matching Listings</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {listingResults.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleCategoryClick(item.path)}
+                  className="group flex items-center gap-3 rounded-xl border border-neutral-gray-light bg-white p-3 text-left shadow-sm transition-shadow hover:shadow-md cursor-pointer"
+                >
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-bg-light">
+                    <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-neutral-black group-hover:text-brand-red-600">{item.name}</p>
+                    <p className="truncate text-xs text-slate-500">{item.category}</p>
+                    <p className="truncate text-xs text-slate-400">{item.meta}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {results.length === 0 && (
           <div className="text-center py-12">

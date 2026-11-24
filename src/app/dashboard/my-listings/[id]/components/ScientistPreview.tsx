@@ -115,6 +115,11 @@ export default function ScientistPreview({ item }: { item: any }) {
       ? Object.entries(item.socials).map(([platform, link]) => ({ platform, link }))
       : [];
 
+  const contact = item.contact && typeof item.contact === 'object' ? item.contact : {};
+  const phone = item.phone || contact.phone || item.user?.phone || '';
+  const email = item.email || contact.email || item.user?.email || '';
+  const website = item.website || contact.website || item.profile?.website || '';
+
   const highlights = item.highlights && typeof item.highlights === 'object' ? item.highlights : {};
   const workHours = highlights.startHours && highlights.endHours
     ? `${formatClock(highlights.startHours)} – ${formatClock(highlights.endHours)}`
@@ -268,6 +273,12 @@ export default function ScientistPreview({ item }: { item: any }) {
                 {[item.country, item.state || item.stateRegion].filter(Boolean).join(', ') || '\u2014'}
               </p>
             </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Phone Number" value={phone} />
+            <Field label="E-mail" value={email} />
+            <Field label="Website" value={website} />
           </div>
 
           <div>

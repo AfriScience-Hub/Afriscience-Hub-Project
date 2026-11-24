@@ -13,7 +13,7 @@ export function HomePartnersSlider() {
             <Handshake className="h-6 w-6 text-brand-red-600" />
             Our Partners &amp; Sponsors
           </h2>
-          <p className="text-slate-500 mt-1">Trusted by leading organizations across Africa and beyond.</p>
+          <p className="text-slate-500 mt-1">Organizations and sponsors powering science, technology and innovation across Africa.</p>
         </div>
       </div>
 

@@ -203,8 +203,8 @@ export default function InvoicesPage() {
           refreshing={refreshing}
           canCreate={typeTab === 'scientists'}
         />
-        <InvoiceTabs activeTab={statusTab} counts={counts} onTabChange={setStatusTab} />
         <InvoiceTypeTabs activeTab={typeTab} onTabChange={setTypeTab} />
+        <InvoiceTabs activeTab={statusTab} counts={counts} onTabChange={setStatusTab} />
 
         {typeTab === 'scientists' ? (
           <>

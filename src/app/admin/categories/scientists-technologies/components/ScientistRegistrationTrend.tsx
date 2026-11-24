@@ -8,6 +8,20 @@ interface RegistrationTrendProps {
 
 /** Registration trend line/area chart for the scientists overview. */
 export default function ScientistRegistrationTrend({ data }: RegistrationTrendProps) {
+  if (data.length === 0) {
+    return (
+      <div className="bg-white rounded-lg border border-neutral-gray-light p-5 h-full flex flex-col">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-semibold text-neutral-black">Registration Trend</h3>
+          <span className="text-[10px] text-neutral-gray-medium">Recent weeks</span>
+        </div>
+        <p className="flex-1 grid place-items-center py-16 text-xs text-neutral-gray-medium">
+          No registration data yet.
+        </p>
+      </div>
+    );
+  }
+
   const max = Math.max(...data.map((d) => d.value), 1);
   const width = 900;
   const height = 260;

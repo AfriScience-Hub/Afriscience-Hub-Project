@@ -2,15 +2,13 @@
 
 import { cn } from '@/lib/utils';
 
-export type InvoiceTab = 'all' | 'pending' | 'awaiting' | 'paid' | 'void' | 'rejected' | 'cancelled';
+export type InvoiceTab = 'all' | 'pending' | 'paid' | 'rejected' | 'cancelled';
 
 const TABS: { key: InvoiceTab; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'awaiting', label: 'Awaiting Confirmation' },
   { key: 'paid', label: 'Paid' },
+  { key: 'pending', label: 'Pending' },
   { key: 'rejected', label: 'Rejected' },
-  { key: 'void', label: 'Void' },
   { key: 'cancelled', label: 'Cancelled' },
 ];
 

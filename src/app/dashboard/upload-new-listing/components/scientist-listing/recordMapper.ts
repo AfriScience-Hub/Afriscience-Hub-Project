@@ -324,7 +324,19 @@ export function mapScientistRecord(item: unknown, lookup: Lookup): MappedScienti
     services: serviceNames,
   };
 
+  const contactRecord = asEntity(record.contact) ?? {};
+  const userRecord = asEntity(record.user) ?? asEntity(record.submitter) ?? {};
+  const profileRecord = asEntity(record.profile) ?? {};
   const contact: ScientistContact = {
+    phone: text(
+      record.phone ?? contactRecord.phone ?? userRecord.phone ?? profileRecord.phone,
+    ),
+    email: text(
+      record.email ?? contactRecord.email ?? userRecord.email ?? profileRecord.email,
+    ),
+    website: text(
+      record.website ?? contactRecord.website ?? profileRecord.website ?? userRecord.website,
+    ),
     socials: mapSocials(record.socials),
   };
 

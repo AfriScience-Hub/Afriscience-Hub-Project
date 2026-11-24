@@ -297,6 +297,7 @@ export function mapPublicScientist(raw: Entity): PublicScientist {
   const row = asEntity(raw.listing) ?? asEntity(raw.scientist) ?? raw;
   const user = asEntity(row.user) ?? asEntity(row.submitter) ?? {};
   const profile = asEntity(row.profile) ?? {};
+  const contact = asEntity(row.contact) ?? {};
   const highlights = asEntity(row.highlights) ?? {};
 
   const fields = namedList(row.fields ?? row.field, ['field']);
@@ -366,9 +367,9 @@ export function mapPublicScientist(raw: Entity): PublicScientist {
       time: timeRange,
     },
     contact: {
-      phone: text(user.phone) || text(row.phone),
-      email: text(user.email) || text(row.email),
-      website: text(profile.website) || text(row.website),
+      phone: text(user.phone) || text(row.phone) || text(contact.phone),
+      email: text(user.email) || text(row.email) || text(contact.email),
+      website: text(profile.website) || text(row.website) || text(contact.website),
       linkedin: socials.linkedin ?? '',
       twitter: socials.x ?? socials.twitter ?? '',
       instagram: socials.instagram ?? '',

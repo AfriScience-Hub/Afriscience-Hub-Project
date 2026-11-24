@@ -34,13 +34,21 @@ export default function HomePage() {
       <HomePartnersSlider />
 
       <section className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-gradient-to-r from-brand-navy-900 to-brand-red-600 p-8 sm:p-16 text-center text-white">
-          <h2 className="mb-4 text-3xl font-bold">Ready to explore the African Science &amp; Technology Ecosystems?</h2>
-          <p className="mx-auto mb-8 max-w-3xl text-slate-200">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-navy-900 via-brand-navy-800 to-emerald-800 p-8 sm:p-16 text-center text-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35) 0, transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.25) 0, transparent 45%), repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 18px)',
+            }}
+          />
+          <h2 className="relative mb-4 text-3xl font-bold">Ready to Explore the African Science &amp; Technology Ecosystems?</h2>
+          <p className="relative mx-auto mb-8 max-w-3xl text-slate-200">
             Join thousands of scientists, technologists, educational institutes, sponsors, students,
             volunteers, specialist hubs, donors and innovators in transforming the future of Africa.
           </p>
-          <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <div className="relative flex flex-col items-center justify-center gap-4 sm:flex-row">
             {!isAuthenticated && (
               <Button
                 size="lg"

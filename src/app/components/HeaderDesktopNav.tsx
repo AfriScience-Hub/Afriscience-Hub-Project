@@ -52,7 +52,7 @@ export function HeaderDesktopNav() {
 
           <NavigationMenuItem>
             <NavigationMenuTrigger>Explore</NavigationMenuTrigger>
-            <NavigationMenuContent>
+            <NavigationMenuContent style={{ left: '50%', transform: 'translateX(-50%)' }}>
               <div className="w-[420px] p-4 md:w-[540px] lg:w-[640px]">
                 <ul className="grid gap-1 sm:grid-cols-2">
                   {EXPLORE_ITEMS.map((item) => (

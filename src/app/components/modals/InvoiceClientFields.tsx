@@ -1,6 +1,6 @@
 'use client';
 
-import { Calendar, FileText, User } from 'lucide-react';
+import { Calendar, ChevronDown, FileText, User } from 'lucide-react';
 import type { OwnedScientistListing, PotentialClient } from '@/app/dashboard/invoices/api';
 
 interface InvoiceClientFieldsProps {
@@ -12,13 +12,19 @@ interface InvoiceClientFieldsProps {
   selectedClient: string;
   onClientChange: (value: string) => void;
   selectedClientData?: PotentialClient;
+  invoiceTitle: string;
+  onInvoiceTitle: (value: string) => void;
   invoiceDate: string;
   dueDate: string;
   onInvoiceDate: (value: string) => void;
   onDueDate: (value: string) => void;
 }
 
-/** Listing, client and date fields shared by the create-invoice modal. */
+const fieldLabel = 'block text-sm font-bold text-neutral-black mb-2';
+const fieldClass =
+  'w-full pl-10 pr-4 py-3 rounded-xl border border-neutral-gray-light focus:ring-2 focus:ring-brand-red-600 focus:border-brand-red-600 transition-all appearance-none bg-white';
+
+/** Listing, client and invoice detail fields shared by the create-invoice modal. */
 export default function InvoiceClientFields({
   listings,
   selectedListing,
@@ -28,6 +34,8 @@ export default function InvoiceClientFields({
   selectedClient,
   onClientChange,
   selectedClientData,
+  invoiceTitle,
+  onInvoiceTitle,
   invoiceDate,
   dueDate,
   onInvoiceDate,
@@ -36,26 +44,42 @@ export default function InvoiceClientFields({
   return (
     <>
       <div>
-        <label className="block text-sm font-bold text-neutral-black mb-2">
-          Scientist Listing <span className="text-brand-red-600">*</span>
+        <label className={fieldLabel}>
+          Invoice Title <span className="text-brand-red-600">*</span>
         </label>
+        <input
+          type="text"
+          value={invoiceTitle}
+          onChange={(event) => onInvoiceTitle(event.target.value)}
+          placeholder="e.g. Laboratory Analysis Services"
+          className="w-full px-4 py-3 rounded-xl border border-neutral-gray-light focus:ring-2 focus:ring-brand-red-600 focus:border-brand-red-600 transition-all"
+          required
+        />
+      </div>
+
+      <div>
+        <label className={fieldLabel}>
+          Scientist &amp; Technologist Listing <span className="text-brand-red-600">*</span>
+        </label>
+        <p className="mb-2 text-xs text-neutral-gray-medium">Select a Listing</p>
         <div className="relative">
           <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium pointer-events-none" />
           <select
             value={selectedListing}
             onChange={(event) => onListingChange(event.target.value)}
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-neutral-gray-light focus:ring-2 focus:ring-brand-red-600 focus:border-brand-red-600 transition-all appearance-none bg-white"
+            className={fieldClass}
             required
           >
             {listings.map((listing) => (
               <option key={listing.id} value={listing.id}>{listing.name}</option>
             ))}
           </select>
+          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium pointer-events-none" />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-bold text-neutral-black mb-2">
+        <label className={fieldLabel}>
           Select Client <span className="text-brand-red-600">*</span>
         </label>
         <div className="relative">
@@ -63,7 +87,7 @@ export default function InvoiceClientFields({
           <select
             value={selectedClient}
             onChange={(event) => onClientChange(event.target.value)}
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-neutral-gray-light focus:ring-2 focus:ring-brand-red-600 focus:border-brand-red-600 transition-all appearance-none bg-white"
+            className={fieldClass}
             required
             disabled={loadingClients || clients.length === 0}
           >
@@ -84,6 +108,7 @@ export default function InvoiceClientFields({
               );
             })}
           </select>
+          <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium pointer-events-none" />
         </div>
         {selectedClientData && (
           <div className="mt-2 p-3 rounded-lg bg-neutral-bg-light border border-neutral-gray-light">
@@ -100,7 +125,7 @@ export default function InvoiceClientFields({
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-bold text-neutral-black mb-2">
+          <label className={fieldLabel}>
             Invoice Date <span className="text-brand-red-600">*</span>
           </label>
           <div className="relative">
@@ -115,8 +140,8 @@ export default function InvoiceClientFields({
           </div>
         </div>
         <div>
-          <label className="block text-sm font-bold text-neutral-black mb-2">
-            Due Date <span className="text-brand-red-600">*</span>
+          <label className={fieldLabel}>
+            Service Deadline <span className="text-brand-red-600">*</span>
           </label>
           <div className="relative">
             <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium pointer-events-none" />

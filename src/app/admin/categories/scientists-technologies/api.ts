@@ -123,6 +123,9 @@ function mapSubmissionStatus(raw: unknown, record?: Entity): SubmissionStatus {
       return 'Published';
     case 'REJECTED':
       return 'Rejected';
+    case 'ADJUSTED':
+    case 'ADJUSTED_LISTING':
+      return 'Adjusted';
     case 'PENDING':
     case 'PENDING_REVIEW':
     case 'PENDING_UPDATE':
@@ -138,7 +141,7 @@ function mapSubmissionStatus(raw: unknown, record?: Entity): SubmissionStatus {
 }
 
 function mapListingStatus(status: SubmissionStatus): ListingStatus {
-  if (status === 'Approved' || status === 'Published') return 'Published';
+  if (status === 'Approved' || status === 'Published' || status === 'Adjusted') return 'Published';
   if (status === 'Rejected') return 'Unpublished';
   return 'Pending Review';
 }
@@ -338,6 +341,7 @@ function mapScientist(record: unknown): AdminScientist {
   const reviewer = asEntity(row.reviewer);
   const user = asEntity(row.submitter) ?? asEntity(row.user) ?? asEntity(row.innovator) ?? {};
   const profile = asEntity(row.profile) ?? {};
+  const contact = asEntity(row.contact) ?? {};
   const country = text(row.country);
   const city = text(row.state ?? row.stateRegion ?? row.city);
   const field = fields[0] || firstText(row.field) || '';
@@ -369,6 +373,8 @@ function mapScientist(record: unknown): AdminScientist {
       text(row.submitterEmail ?? row.submittedByEmail ?? row.email),
     submittedOn: submitted.date,
     submittedTime: submitted.time,
+    createdAt: text(row.createdAt ?? row.submittedAt ?? row.created_at) || undefined,
+    rawStatus: rawStatus || undefined,
     publishedBy: reviewer
       ? [text(reviewer.firstName), text(reviewer.lastName)].filter(Boolean).join(' ')
       : text(row.publishedBy),
@@ -384,9 +390,9 @@ function mapScientist(record: unknown): AdminScientist {
     profileImage: profileImage || undefined,
     backgroundImage: backgroundImage || undefined,
     bio: text(row.bio ?? row.shortDescription),
-    phone: text(user.phone),
-    email: text(user.email),
-    website: text(user.website),
+    phone: text(row.phone ?? contact.phone ?? user.phone ?? profile.phone),
+    email: text(row.email ?? contact.email ?? user.email ?? profile.email),
+    website: text(row.website ?? contact.website ?? profile.website ?? user.website),
     services,
     degreeDocument: firstDegreeDocument(row.degrees) || undefined,
     scopes: toList(row.scopes, ['scope', 'name', 'value']),

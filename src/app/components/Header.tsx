@@ -83,8 +83,18 @@ export function Header({ setIsSearchOpen }: HeaderProps) {
             <Button
               variant="ghost"
               size="icon"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="Search"
+              className="h-9 w-9"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label="Toggle Menu"
+              className="h-9 w-9"
             >
               {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </Button>

@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Search, ArrowRight, X } from 'lucide-react';
 import { Button } from '@/app/components/ui/Button';
 import { SEARCH_CATEGORIES, filterSearchCategories } from '@/app/components/searchCategories';
+import { searchListings } from '@/app/components/searchListings';
 
 interface SearchPageContentProps {
   initialQuery?: string;
@@ -13,6 +15,7 @@ interface SearchPageContentProps {
 export function SearchPageContent({ initialQuery = '' }: SearchPageContentProps) {
   const [query, setQuery] = useState(initialQuery);
   const results = filterSearchCategories(query);
+  const listingResults = searchListings(query);
 
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -87,6 +90,51 @@ export function SearchPageContent({ initialQuery = '' }: SearchPageContentProps)
           </div>
         ))}
       </div>
+
+      {query.trim() && (
+        <div className="mt-12">
+          <div className="mb-5 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-neutral-black">Matching Listings</h2>
+              <p className="text-sm text-slate-500">
+                {listingResults.length} result{listingResults.length === 1 ? '' : 's'} for &ldquo;{query}&rdquo;
+              </p>
+            </div>
+          </div>
+          {listingResults.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {listingResults.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.path}
+                  className="group overflow-hidden rounded-xl border border-neutral-gray-light bg-white shadow-sm transition-shadow hover:shadow-md"
+                >
+                  <div className="relative h-40 bg-neutral-bg-light">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-neutral-black">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="line-clamp-1 font-bold text-neutral-black group-hover:text-brand-red-600">{item.name}</h3>
+                    <p className="mt-1 line-clamp-1 text-xs text-slate-500">{item.meta}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-neutral-gray-light bg-white px-4 py-8 text-center text-sm text-slate-500">
+              No individual listings match &ldquo;{query}&rdquo; yet. Try a different keyword.
+            </p>
+          )}
+        </div>
+      )}
 
       {results.length === 0 && (
         <div className="text-center py-12">

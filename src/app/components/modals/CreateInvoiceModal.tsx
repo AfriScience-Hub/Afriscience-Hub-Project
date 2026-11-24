@@ -37,7 +37,13 @@ function addDays(date: string, days: number): string {
 }
 
 function emptyItem(): InvoiceItemDraft {
-  return { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, description: '', quantity: 1, rate: 0 };
+  return {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    title: '',
+    description: '',
+    quantity: 1,
+    rate: 0,
+  };
 }
 
 function errorMessage(error: unknown): string {
@@ -55,6 +61,7 @@ export function CreateInvoiceModal({
 }: CreateInvoiceModalProps) {
   const [selectedListing, setSelectedListing] = useState('');
   const [selectedClient, setSelectedClient] = useState('');
+  const [invoiceTitle, setInvoiceTitle] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(today());
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -68,6 +75,7 @@ export function CreateInvoiceModal({
     const firstListing = initialListingId || listings[0]?.id || '';
     setSelectedListing(firstListing);
     setSelectedClient(initialClientId || '');
+    setInvoiceTitle('');
     setInvoiceDate(today());
     setDueDate(addDays(today(), 14));
     setNotes('');
@@ -120,7 +128,7 @@ export function CreateInvoiceModal({
     setItems((current) => current.filter((item) => item.id !== id));
   };
 
-  const handleItemChange = (id: string, field: 'description' | 'quantity' | 'rate', value: string | number) => {
+  const handleItemChange = (id: string, field: 'title' | 'description' | 'quantity' | 'rate', value: string | number) => {
     setItems((current) =>
       current.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
@@ -141,12 +149,20 @@ export function CreateInvoiceModal({
       toast.error('Please select a client');
       return;
     }
+    if (!invoiceTitle.trim()) {
+      toast.error('Please enter an invoice title');
+      return;
+    }
     if (!dueDate) {
-      toast.error('Please set a due date');
+      toast.error('Please set a service deadline');
+      return;
+    }
+    if (items.some((item) => !item.title.trim())) {
+      toast.error('All services must have a title');
       return;
     }
     if (items.some((item) => !item.description.trim())) {
-      toast.error('All items must have a description');
+      toast.error('All services must have a description');
       return;
     }
     if (items.some((item) => item.quantity <= 0 || item.rate <= 0)) {
@@ -158,10 +174,12 @@ export function CreateInvoiceModal({
     try {
       const invoice = await createAndSendInvoice(selectedListing, {
         clientId: selectedClient,
+        title: invoiceTitle.trim(),
         invoiceDate,
         dueDate,
         notes: notes.trim() || undefined,
         items: items.map((item) => ({
+          serviceTitle: item.title.trim(),
           serviceDescription: item.description.trim(),
           quantity: item.quantity,
           rateMinor: Math.round(item.rate * 100),
@@ -226,6 +244,8 @@ export function CreateInvoiceModal({
                 selectedClient={selectedClient}
                 onClientChange={setSelectedClient}
                 selectedClientData={selectedClientData}
+                invoiceTitle={invoiceTitle}
+                onInvoiceTitle={setInvoiceTitle}
                 invoiceDate={invoiceDate}
                 dueDate={dueDate}
                 onInvoiceDate={setInvoiceDate}
@@ -235,10 +255,15 @@ export function CreateInvoiceModal({
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <label className="block text-sm font-bold text-neutral-black">
-                    Invoice Items <span className="text-brand-red-600">*</span>
+                    Service Invoice <span className="text-brand-red-600">*</span>
                   </label>
-                  <Button type="button" size="sm" variant="outline" onClick={handleAddItem} className="text-brand-navy-900">
-                    <Plus className="h-4 w-4 mr-1" /> Add Item
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-brand-red-600 hover:bg-brand-red-700 text-white shadow-sm"
+                    onClick={handleAddItem}
+                  >
+                    <Plus className="h-4 w-4 mr-1" /> Add Service
                   </Button>
                 </div>
                 <div className="space-y-3">

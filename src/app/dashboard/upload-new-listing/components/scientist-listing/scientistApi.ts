@@ -74,6 +74,9 @@ export interface ScientistPayload {
   certificates: ScientistCertificate[];
   achievements: ScientistAchievement[];
   media: string[];
+  phone: string;
+  email: string;
+  website: string;
   socials: { platform: string; link: string }[];
   highlights: ScientistHighlights;
 }
@@ -141,6 +144,9 @@ export interface BuildScientistPayloadInput {
   certificates: { name: string; issuer: string; year: string; document: string }[];
   achievements: { name: string; issuer: string; year: string; document: string }[];
   media: string[];
+  phone: string;
+  email: string;
+  website: string;
   socials: Record<string, string>;
   highlights: { responseTime: string; workDays: string[]; workHours: string[] };
   /** Lookup lists from `useScientistOptions`. */
@@ -220,6 +226,9 @@ export function buildScientistPayload(input: BuildScientistPayloadInput): Scient
         document: toStorageKey(a.document),
       })),
     media: input.media.map((m) => toStorageKey(m)).filter(Boolean),
+    phone: input.phone.trim(),
+    email: input.email.trim(),
+    website: input.website.trim(),
     socials: Object.entries(input.socials)
       .map(([platform, link]) => ({ platform, link: link.trim() }))
       .filter((s) => s.link),

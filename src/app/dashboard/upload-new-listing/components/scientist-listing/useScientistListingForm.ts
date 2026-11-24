@@ -35,7 +35,12 @@ export const MAX_BIO_WORDS = 1000;
 const EMPTY_PROFILE: ScientistProfile = { profileImage: null, backgroundImage: null, name: '', country: '', stateRegion: '', bio: '' };
 const EMPTY_DETAILS: ProfessionalDetails = { field: '', professions: [], professionOther: '', degree: '', degreeCertificate: '', services: [] };
 const EMPTY_FEES: ScientistFees = { serviceCosts: {}, otherCharges: [] };
-const EMPTY_CONTACT: ScientistContact = { socials: { LinkedIn: '', X: '', Instagram: '', Facebook: '' } };
+const EMPTY_CONTACT: ScientistContact = {
+  phone: '',
+  email: '',
+  website: '',
+  socials: { LinkedIn: '', X: '', Instagram: '', Facebook: '' },
+};
 const EMPTY_HIGHLIGHT: ProfessionalHighlight = { responseTime: '', workDays: [], workHours: [] };
 
 export interface SuccessInfo {
@@ -139,6 +144,9 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
         document: entry.key || entry.previewUrl || '',
       })),
       media: source.media.map((item) => item.url || item.previewUrl || item.name),
+      phone: source.contact.phone,
+      email: source.contact.email,
+      website: source.contact.website,
       socials: source.contact.socials,
       highlights: source.highlight,
       professions: options.professions,

@@ -254,6 +254,9 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
       <CollapsibleSection title="Social & Location" icon={<MapPin className="h-5 w-5 text-brand-navy-900" />} defaultOpen>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Location" value={scientist.location} />
+          <Field label="Phone Number" value={scientist.phone} />
+          <Field label="E-mail" value={scientist.email} />
+          <Field label="Website" value={scientist.website} />
           {socials.length === 0 ? (
             <Field label="Social Handles" value="" />
           ) : (

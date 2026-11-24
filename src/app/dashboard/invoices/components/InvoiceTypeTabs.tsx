@@ -19,7 +19,7 @@ interface InvoiceTypeTabsProps {
 /** Secondary tabs that split invoices by the listing type that generated them. */
 export default function InvoiceTypeTabs({ activeTab, onTabChange }: InvoiceTypeTabsProps) {
   return (
-    <div className="flex gap-2 mb-5 overflow-x-auto border-t border-neutral-gray-light pt-4">
+    <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
       {TABS.map(({ key, label, icon: Icon }) => (
         <button
           key={key}

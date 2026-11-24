@@ -31,6 +31,9 @@ const EMPTY_DETAILS: ProfessionalDetails = {
 const EMPTY_FEES: ScientistFees = { serviceCosts: {}, otherCharges: [] };
 
 const EMPTY_CONTACT: ScientistContact = {
+  phone: '',
+  email: '',
+  website: '',
   socials: { LinkedIn: '', X: '', Instagram: '', Facebook: '' },
 };
 

@@ -9,7 +9,7 @@ import {
   type ScientistInvoice,
 } from './api';
 
-export type InvoiceTab = 'all' | 'pending' | 'awaiting' | 'paid' | 'void' | 'rejected' | 'cancelled';
+export type InvoiceTab = 'all' | 'pending' | 'paid' | 'rejected' | 'cancelled';
 export type InvoiceRowKind = 'invoice' | 'request';
 export type ViewerRole = 'OWNER' | 'CLIENT' | 'UNKNOWN';
 
@@ -36,8 +36,9 @@ export interface InvoiceRow {
 function invoiceGroup(invoice: ScientistInvoice): Exclude<InvoiceTab, 'all'> {
   const status = String(invoice.status || '').toUpperCase();
   if (status === 'PAID') return 'paid';
-  if (status === 'VOID') return 'void';
-  if (status === 'SENT') return invoice.viewerRole === 'CLIENT' ? 'pending' : 'awaiting';
+  // Voided invoices are shown with cancelled records.
+  if (status === 'VOID') return 'cancelled';
+  // SENT invoices (from either side) are still awaiting payment.
   return 'pending';
 }
 
@@ -127,9 +128,7 @@ export function countByTab(rows: InvoiceRow[]): Record<InvoiceTab, number> {
   const counts: Record<InvoiceTab, number> = {
     all: rows.length,
     pending: 0,
-    awaiting: 0,
     paid: 0,
-    void: 0,
     rejected: 0,
     cancelled: 0,
   };

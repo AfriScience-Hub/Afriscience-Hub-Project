@@ -13,9 +13,9 @@ export default function ContactTab({ scientist, onOpenMessaging }: ContactTabPro
   const contact = scientist.contact || {};
 
   const rows = [
-    { key: 'email', icon: Mail, label: 'Email', value: contact.email, href: contact.email ? `mailto:${contact.email}` : undefined },
-    { key: 'phone', icon: Phone, label: 'Phone', value: contact.phone, href: contact.phone ? `tel:${contact.phone}` : undefined },
-    { key: 'website', icon: Globe, label: 'Website', value: contact.website, href: contact.website ? `https://${contact.website}` : undefined },
+    { key: 'email', icon: Mail, label: 'E-mail', value: contact.email, href: contact.email ? `mailto:${contact.email}` : undefined },
+    { key: 'phone', icon: Phone, label: 'Phone Number', value: contact.phone, href: contact.phone ? `tel:${contact.phone}` : undefined },
+    { key: 'website', icon: Globe, label: 'Website', value: contact.website, href: contact.website ? (/^https?:\/\//i.test(contact.website) ? contact.website : `https://${contact.website}`) : undefined },
     { key: 'linkedin', icon: Linkedin, label: 'LinkedIn', value: contact.linkedin, href: contact.linkedin ? `https://${contact.linkedin}` : undefined },
     { key: 'twitter', icon: Twitter, label: 'X', value: contact.twitter, href: contact.twitter && !String(contact.twitter).startsWith('@') ? `https://${contact.twitter}` : undefined },
     { key: 'instagram', icon: Instagram, label: 'Instagram', value: contact.instagram, href: contact.instagram ? `https://${contact.instagram}` : undefined },

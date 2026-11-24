@@ -16,6 +16,7 @@ interface Props {
   showNote: boolean;
   showNoteInline?: boolean;
   onEdit: (opt: ManagedOption) => void;
+  onDelete: (id: string, name: string) => void;
   onToggleStatus: (id: string, currentStatus: string) => void;
   onAddUnder: (field: string) => void;
 }
@@ -23,7 +24,7 @@ interface Props {
 /** The tab table area: loader, field-grouped professions, or a flat table. */
 export default function OptionsContent({
   activeTab, isLoading, isFieldScoped, professionFields, availableFields,
-  filtered, total, showNote, showNoteInline = false, onEdit, onToggleStatus, onAddUnder,
+  filtered, total, showNote, showNoteInline = false, onEdit, onDelete, onToggleStatus, onAddUnder,
 }: Props) {
   return (
     <>
@@ -53,6 +54,7 @@ export default function OptionsContent({
               singular={TAB_SINGULAR[activeTab]}
               emptyHint={`No ${activeTab.toLowerCase()} added under this field yet.`}
               onEdit={onEdit}
+              onDelete={onDelete}
               onToggleStatus={onToggleStatus}
               onAddUnder={onAddUnder}
             />
@@ -64,6 +66,7 @@ export default function OptionsContent({
           showNote={showNote}
           showNoteInline={showNoteInline}
           onEdit={onEdit}
+          onDelete={onDelete}
           onToggleStatus={onToggleStatus}
         />
       )}

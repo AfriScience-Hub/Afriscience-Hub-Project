@@ -121,6 +121,7 @@ export interface OwnedScientistListing {
 }
 
 export interface CreateInvoiceItemInput {
+  serviceTitle?: string;
   serviceDescription: string;
   quantity: number;
   rateMinor: number;
@@ -128,6 +129,7 @@ export interface CreateInvoiceItemInput {
 
 export interface CreateInvoiceInput {
   clientId: string;
+  title?: string;
   invoiceDate: string;
   dueDate: string;
   items: CreateInvoiceItemInput[];
