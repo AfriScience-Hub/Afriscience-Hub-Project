@@ -19,6 +19,8 @@ export interface AdminCentre {
   /** Status shown on the "All Specialist Centres" listing table. */
   listingStatus: ListingStatus;
   verification: Verification;
+  /** True when a published listing has edits awaiting publishing. */
+  pendingUpdate?: boolean;
   views: number;
   image: string;
 

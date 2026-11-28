@@ -6,6 +6,7 @@ import { Layout } from './components/Layout'
 import { Toaster } from 'sonner'
 import { ScrollToTop } from './components/ScrollToTop'
 import { DisableNumberInputScroll } from './components/DisableNumberInputScroll'
+import NetworkStatus from './components/NetworkStatus'
 import '../styles/index.css'
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function RootLayout({
             <LoginPromptProvider>
               <ScrollToTop />
               <DisableNumberInputScroll />
+              <NetworkStatus />
               <Toaster position="top-right" richColors closeButton />
               <Layout>{children}</Layout>
             </LoginPromptProvider>

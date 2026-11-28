@@ -1,6 +1,10 @@
 # AfriScience Hub
 
-A Next.js platform prototype for a pan-African science, technology, innovation, and ecosystem-discovery network. Browse institutions, scientists, Afro-Innovations, specialist centers, competitions, awards, and voting — plus a full dashboard for listing management.
+A Next.js platform for a pan-African science, technology, innovation, and ecosystem-discovery network. Browse institutions, scientists, Afro-Innovations, specialist centers, competitions, awards, and voting — plus full user and admin dashboards for listing management, messaging, verification and invoice settlement.
+
+The project is now partially API-backed. Scientist/technologist listings, Afro-Innovation visitor listings, authentication, profiles, wallets, messaging, user management and the scientist invoice ledger consume live backend endpoints, while several other modules still use local mock data.
+
+**Last updated:** November 2026
 
 ## Tech Stack
 
@@ -25,6 +29,16 @@ npx tsc --noEmit   # Type check
 npm run lint       # Lint (use npm.cmd on Windows if PS policy blocks npm)
 npm run build      # Production build
 ```
+
+## Environment
+
+```env
+NEXT_PUBLIC_API_URL=/api/proxy
+```
+
+The API is proxied through the Next.js app (`next.config.ts` → `/api/proxy/:path*`) so the backend's HttpOnly refresh cookie stays first-party. This is required for reliable token refresh; direct cross-origin usage can cause browsers to drop the refresh cookie and force repeated logins.
+
+Authentication uses short-lived access tokens with automatic refresh. A `401`/token error triggers one refresh-and-retry before the affected scope is cleared; user and admin sessions are stored and cleared independently.
 
 ## Routes
 
@@ -73,10 +87,12 @@ npm run build      # Production build
 | `/dashboard/overview` | Stats and recent activity |
 | `/dashboard/my-profile` | Profile editing (personal, professional, education, etc.) |
 | `/dashboard/my-listings` | CRUD for user's submitted listings |
-| `/dashboard/upload-new-listing` | Multi-type listing upload (6 categories) |
+| `/dashboard/submissions` | Submitted listings and review status |
+| `/dashboard/upload-new-listing` | Multi-type listing upload (scientist/technologist and Afro-Innovation forms are API-connected) |
 | `/dashboard/my-services` | Service offerings |
-| `/dashboard/messages` | Inbox |
-| `/dashboard/invoices` | Invoice tracking |
+| `/dashboard/messages` | Combined innovation and scientist conversation inbox |
+| `/dashboard/invoices` | Invoice tracking and listing interest |
+| `/dashboard/payout` | Payout summary |
 | `/dashboard/notifications` | Notification center |
 | `/dashboard/reviews` | Reviews and ratings |
 | `/dashboard/verification-status` | Verification tracking |
@@ -97,9 +113,16 @@ npm run build      # Production build
 | `/admin/user-management/roles-permissions` | Role definitions and permission matrix |
 | `/admin/user-management/activity-logs` | Admin action audit trail |
 | `/admin/categories/institutes` | Institute management |
-| `/admin/categories/scientists-technologies` | Scientist profiles |
+| `/admin/categories/scientists-technologies` | Scientist overview with live stats, charts and workflow lists |
+| `/admin/categories/scientists-technologies/all` | Live and adjusted scientist listings |
+| `/admin/categories/scientists-technologies/submissions` | Scientist review queue |
+| `/admin/categories/scientists-technologies/create` | Admin scientist listing form |
+| `/admin/categories/scientists-technologies/manage-options` | Fields, professions, degrees, services and pricing CRUD |
+| `/admin/categories/scientists-technologies/messages` | Scientist conversations |
+| `/admin/categories/scientists-technologies/invoice-ledger` | Scientist invoice ledger, settlement and fee settings |
 | `/admin/categories/special-centres` | Specialist centres |
-| `/admin/categories/afro-innovations` | Afro-Innovation listings |
+| `/admin/categories/afro-innovations` | Afro-Innovation admin listings and review actions |
+| `/admin/categories/afro-innovations/manage-options` | Afro-Innovation option management |
 | `/admin/categories/competitions` | Competition management |
 | `/admin/categories/voting` | Live voting monitor |
 | `/admin/categories/awards` | Awards and fellowships |
@@ -108,6 +131,7 @@ npm run build      # Production build
 | `/admin/verification-centre` | Profile verification |
 | `/admin/invoices` | Invoice tracking |
 | `/admin/notifications` | System notifications |
+| `/admin/volunteers` | Volunteer applications |
 | `/admin/reports-analytics` | Analytics and reports |
 | `/admin/system-settings` | Platform configuration |
 | `/admin/help-support` | Help documentation |
@@ -121,19 +145,43 @@ npm run build      # Production build
 
 ## Key Features
 
-- **Admin portal** — Dedicated admin section with login, dashboard overview (stats, activity, pending actions), and management pages for users, institutions, competitions, innovations, and advertisements
-- **Sponsor module** — Landing page with updated tier pricing ($2.5K–$500K), "Get Started" links pre-select tier on apply form; full application form with auto-populated user info, tier info modals, industry multi-select (capped by tier), product catalog by industry (currency, ASH discount, specs, images), licenses/awards with document upload, undertaking checkbox
-- **Live voting** — Track votes in real time with localStorage persistence, one-vote-per-category enforcement
-- **Competition submission flow** — Multi-step: details → application (with payment modal) → media upload
-- **Afri-Presentations** — Full per-category details, apply, and submission pages with shared components
-- **Past competitions** — Browse concluded finalists with filtering and work preview modals
-- **Awards with preview** — Certificate and badge preview modal
-- **Dashboard upload listing** — 6 category-specific listing forms (Afro-Innovation is the most customized, with dedicated form sections)
-- **Shared UI library** — 40+ shadcn/ui-style components built on Radix primitives
+- **Authentication** — User and admin login, signup, email verification, Google sign-in, token refresh, scoped session storage and route guards
+- **Scientist & technologist module** — Public directory and detail API, listing create/edit/submit/upgrade flow, contact details (phone, e-mail, website), public messaging, admin review, verification, adjusted-listing publishing, manage-options CRUD and invoice settlement
+- **Afro-Innovation module** — Visitor listing API, innovation detail pages, user listing submission API, admin approval/rejection/verification actions and option management
+- **Messaging** — Innovation and scientist conversations for users and admins, including chat history, two-way replies and read state
+- **Invoice ledger** — Scientist payment attempts, global commission/tax/processing-fee settings, row action menu and settlement using the API-provided reference ID plus an admin note
+- **Admin scientist analytics** — Overview cards, field/degree/country breakdowns, registration trend and workflow lists derived from admin endpoints where available
+- **Homepage ecosystem sections** — Educational institutes, trending innovations, scientists/technologists and specialist centers use the same card components as their public listing pages
+- **Advertisement section** — Stationary sponsor CTA panel plus an auto-rotating sponsor slider with logo, motto, address, contact details, description, catalog images and sponsor links
+- **Sponsor module** — Landing page with tier pricing, tier pre-selection on the application form, industry/catalog management, licenses and awards
+- **Competition flows** — Competition detail, application, submission and media upload flows; admin competition creation is API-connected
+- **Live voting** — Real-time voting UI with localStorage persistence and one-vote-per-category enforcement
+- **Dashboard listing forms** — Multiple category-specific forms; scientist and Afro-Innovation submissions persist through the API
+- **Shared UI library** — 40+ Radix-based components and reusable dashboard/admin primitives
 
-## Data
+## Current Progress
 
-All listing pages currently use local mock datasets and client-side filtering. No backend API layer is connected. Dashboard forms collect data in the browser UI but do not persist to a server.
+### API-connected
+- Authentication, access-token refresh and scoped user/admin sessions
+- User profile and wallet
+- Scientist public listings, details, listing forms, public/admin conversations, admin workflows, options, invoices and settlement
+- Afro-Innovation visitor listings, user submission, admin review actions and options
+- Admin user management and volunteer applications
+- Innovation and scientist message threads
+
+### Still using mock/local data
+- Educational institute detail content
+- Specialist center detail content
+- Awards and past competition content
+- Impact stories and some application flows
+- Sponsor catalog and detail content
+- Competition application/submission persistence
+- Some admin dashboard and analytics cards without matching endpoints
+
+### Verification
+- `npx tsc --noEmit` passes.
+- Endpoint testing has been completed for scientist public/admin flows, manage options, verification/unverification and invoice settlement.
+- Production builds should be run after restarting the dev server (Next.js build lock can block a parallel build).
 
 ## Documentation
 

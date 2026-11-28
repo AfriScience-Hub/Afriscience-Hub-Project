@@ -1,21 +1,25 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import {
   X, IdCard, Microscope, MapPin, Pencil, CheckCircle, XCircle, EyeOff,
 } from 'lucide-react';
 import CollapsibleSection from '@/app/dashboard/upload-new-listing/components/CollapsibleSection';
+import CentreEditForm from './CentreEditForm';
 import type { AdminCentre, SubmissionStatus } from '../data';
 
 interface Props {
   centre: AdminCentre | null;
   open: boolean;
   onClose: () => void;
-  onEdit: (c: AdminCentre) => void;
+  onEdit?: (c: AdminCentre) => void;
   onApprove: (c: AdminCentre) => void;
   onReject: (c: AdminCentre) => void;
   /** Optional publish toggle, supplied by the All Specialist Centres table. */
   onTogglePublish?: (c: AdminCentre) => void;
+  /** Persists edits made inside the modal. */
+  onSave?: (c: AdminCentre) => void;
 }
 
 function Field({ label, value }: { label: string; value?: string | string[] }) {
@@ -68,11 +72,27 @@ const STATUS_TONE: Record<SubmissionStatus, string> = {
  * Full record for one specialist centre, shown when a table row is clicked.
  * Laid out in the same collapsible sections the dashboard listing form uses.
  */
-export default function CentreDetailModal({ centre, open, onClose, onEdit, onApprove, onReject, onTogglePublish }: Props) {
+export default function CentreDetailModal({ centre, open, onClose, onApprove, onReject, onTogglePublish, onSave }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<AdminCentre | null>(centre);
+
+  useEffect(() => {
+    if (open && centre) {
+      setDraft(centre);
+      setEditing(false);
+    }
+  }, [open, centre]);
+
   if (!open || !centre) return null;
 
-  const isPending = centre.status === 'Pending Review';
-  const isPublished = centre.listingStatus === 'Published';
+  const shown = draft ?? centre;
+  const isPending = shown.status === 'Pending Review';
+  const isPublished = shown.listingStatus === 'Published';
+
+  const save = () => {
+    if (draft) onSave?.(draft);
+    setEditing(false);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
@@ -84,12 +104,27 @@ export default function CentreDetailModal({ centre, open, onClose, onEdit, onApp
               &ldquo;{centre.motto}&rdquo; &middot; Submitted on {centre.submittedOn} {centre.submittedTime}
             </p>
           </div>
-          <button onClick={onClose} className="h-9 w-9 rounded-full bg-neutral-bg-light hover:bg-neutral-gray-light flex items-center justify-center cursor-pointer shrink-0">
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {!editing && onSave && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-gray-light bg-white px-3 py-1.5 text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </button>
+            )}
+            <button onClick={onClose} className="h-9 w-9 rounded-full bg-neutral-bg-light hover:bg-neutral-gray-light flex items-center justify-center cursor-pointer shrink-0">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          {editing && draft ? (
+            <CentreEditForm value={draft} onChange={setDraft} />
+          ) : (
+          <>
           <CollapsibleSection title="Centre Identity" icon={<IdCard className="h-5 w-5 text-brand-red-600" />} defaultOpen>
             <div className="space-y-4">
               <div className="flex gap-4 items-start">
@@ -174,18 +209,31 @@ export default function CentreDetailModal({ centre, open, onClose, onEdit, onApp
               <Field label="Address" value={`${centre.address}, ${centre.city}, ${centre.country}`} />
             </div>
           </CollapsibleSection>
+          </>
+          )}
         </div>
 
         <div className="px-6 py-4 bg-white rounded-b-2xl border-t border-neutral-gray-light flex items-center justify-between shrink-0 gap-3">
-          <button onClick={onClose} className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer">Close</button>
+          <button onClick={onClose} className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer">
+            {editing ? 'Cancel' : 'Close'}
+          </button>
           <div className="flex gap-2">
-            <button
-              onClick={() => onEdit(centre)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
-            >
-              <Pencil className="h-3.5 w-3.5" /> Edit
-            </button>
-            {isPending ? (
+            {editing ? (
+              <>
+                <button
+                  onClick={() => { setDraft(centre); setEditing(false); }}
+                  className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={save}
+                  className="px-4 py-2 rounded-xl bg-[#453DD8] text-white text-xs font-semibold hover:bg-[#3a33c0] cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </>
+            ) : isPending ? (
               <>
                 <button
                   onClick={() => { onReject(centre); onClose(); }}

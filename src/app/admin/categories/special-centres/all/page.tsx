@@ -4,8 +4,8 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
-  ArrowLeft, Microscope, Search, MoreVertical, Eye, Pencil,
-  EyeOff, CheckCircle, BadgeCheck, Clock, XCircle,
+  ArrowLeft, Microscope, Search, MoreVertical, Eye,
+  EyeOff, CheckCircle, BadgeCheck, Clock, XCircle, MessageSquare, Receipt,
 } from 'lucide-react';
 import TableActionMenu from '@/app/admin/components/TableActionMenu';
 import { toast } from 'sonner';
@@ -21,7 +21,10 @@ const STATUS_TONE: Record<ListingStatus, string> = {
 };
 
 export default function AllCentresPage() {
-  const [records, setRecords] = useState<AdminCentre[]>(ADMIN_CENTRES);
+  const [records, setRecords] = useState<AdminCentre[]>(() =>
+    ADMIN_CENTRES.map((row, index) => ({ ...row, pendingUpdate: index === 1 || index === 2 })),
+  );
+  const [view, setView] = useState<'Live' | 'Updated'>('Live');
   const [search, setSearch] = useState('');
   const [focusFilter, setFocusFilter] = useState('All Focus Areas');
   const [countryFilter, setCountryFilter] = useState('All Countries');
@@ -34,13 +37,15 @@ export default function AllCentresPage() {
   const countries = useMemo(() => [...new Set(records.map((c) => c.country))].sort(), [records]);
 
   const filtered = useMemo(() => records.filter((r) => {
+    if (view === 'Live' && r.pendingUpdate) return false;
+    if (view === 'Updated' && !r.pendingUpdate) return false;
     if (search && !`${r.name} ${r.description} ${r.submitterEmail}`.toLowerCase().includes(search.toLowerCase())) return false;
     if (focusFilter !== 'All Focus Areas' && r.focusArea !== focusFilter) return false;
     if (countryFilter !== 'All Countries' && r.country !== countryFilter) return false;
     if (statusFilter !== 'All Statuses' && r.listingStatus !== statusFilter) return false;
     if (verifyFilter !== 'All Verification' && r.verification !== verifyFilter) return false;
     return true;
-  }), [records, search, focusFilter, countryFilter, statusFilter, verifyFilter]);
+  }), [records, view, search, focusFilter, countryFilter, statusFilter, verifyFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paginated = filtered.slice((page - 1) * perPage, page * perPage);
@@ -49,6 +54,13 @@ export default function AllCentresPage() {
     setRecords((prev) => prev.map((r) => (r.id === c.id ? { ...r, listingStatus: status } : r)));
     setSelected(null);
     toast.success(`Centre ${status.toLowerCase()}`);
+  };
+
+  const toggleVerify = (centre: AdminCentre) => {
+    const verification: AdminCentre['verification'] = centre.verification === 'Verified' ? 'Unverified' : 'Verified';
+    setRecords((prev) => prev.map((r) => (r.id === centre.id ? { ...r, verification } : r)));
+    setSelected((prev) => (prev && prev.id === centre.id ? { ...prev, verification } : prev));
+    toast.success(verification === 'Verified' ? 'Centre verified' : 'Centre unverified');
   };
 
   const stats = [
@@ -74,6 +86,9 @@ export default function AllCentresPage() {
           <p className="text-[11px] text-neutral-gray-dark mt-1">Manage, view and update all specialist centre listings on AfriScience Hub.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <Link href="/admin/categories/special-centres/invoice-ledger" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-navy-900 text-white text-xs font-semibold hover:bg-brand-navy-800 cursor-pointer">
+            <Receipt className="h-4 w-4" /> Invoice Ledger
+          </Link>
           <Link href="/admin/categories/special-centres" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-gray-light bg-white text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer">
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
@@ -83,6 +98,22 @@ export default function AllCentresPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         {stats.map((s) => (
           <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} iconBg={s.iconBg} change={s.change} positive={s.positive} />
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2 border-b border-neutral-gray-light">
+        {(['Live', 'Updated'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => { setView(tab); setPage(1); }}
+            className={`px-4 py-2.5 text-xs font-semibold border-b-2 cursor-pointer transition-colors ${
+              view === tab ? 'border-[#453DD8] text-[#453DD8]' : 'border-transparent text-neutral-gray-medium hover:text-neutral-black'
+            }`}
+          >
+            {tab} ({tab === 'Live'
+              ? records.filter((r) => !r.pendingUpdate).length
+              : records.filter((r) => r.pendingUpdate).length})
+          </button>
         ))}
       </div>
 
@@ -151,7 +182,9 @@ export default function AllCentresPage() {
                     </span>
                   </td>
                   <td className="px-3 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${STATUS_TONE[r.listingStatus]}`}>{r.listingStatus}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${r.pendingUpdate ? 'bg-amber-50 text-amber-700' : STATUS_TONE[r.listingStatus]}`}>
+                      {r.pendingUpdate ? 'Updated' : r.listingStatus}
+                    </span>
                   </td>
                   <td className="px-3 py-3 text-xs text-neutral-gray-dark whitespace-nowrap">{r.submittedOn}<br /><span className="text-[11px] text-neutral-gray-medium">{r.submittedTime}</span></td>
                   <td className="px-3 py-3 text-right" onClick={(e) => e.stopPropagation()}>
@@ -159,10 +192,11 @@ export default function AllCentresPage() {
                       triggerIcon={<MoreVertical className="h-4 w-4 text-neutral-gray-dark" />}
                       items={[
                         { label: 'View Details', icon: <Eye className="h-3.5 w-3.5" />, onClick: () => setSelected(r) },
-                        { label: 'Edit Centre', icon: <Pencil className="h-3.5 w-3.5" />, onClick: () => setSelected(r) },
-                        ...(r.listingStatus === 'Published'
+                        { label: r.verification === 'Verified' ? 'Unverify' : 'Verify', icon: <BadgeCheck className="h-3.5 w-3.5" />, onClick: () => toggleVerify(r) },
+                        { label: 'View Messages', icon: <MessageSquare className="h-3.5 w-3.5" />, onClick: () => { window.location.href = `/admin/categories/special-centres/messages?centreId=${encodeURIComponent(r.id)}&centreName=${encodeURIComponent(r.name)}`; } },
+                        ...(!r.pendingUpdate && r.listingStatus === 'Published'
                           ? [{ label: 'Unpublish', icon: <EyeOff className="h-3.5 w-3.5" />, onClick: () => setStatus(r, 'Unpublished'), danger: true }]
-                          : [{ label: 'Publish', icon: <CheckCircle className="h-3.5 w-3.5" />, onClick: () => setStatus(r, 'Published') }]),
+                          : !r.pendingUpdate ? [{ label: 'Publish', icon: <CheckCircle className="h-3.5 w-3.5" />, onClick: () => setStatus(r, 'Published') }] : []),
                       ]}
                     />
                   </td>
@@ -181,10 +215,14 @@ export default function AllCentresPage() {
         centre={selected}
         open={!!selected}
         onClose={() => setSelected(null)}
-        onEdit={() => setSelected(null)}
         onApprove={() => setSelected(null)}
         onReject={() => setSelected(null)}
         onTogglePublish={(c) => setStatus(c, c.listingStatus === 'Published' ? 'Unpublished' : 'Published')}
+        onSave={(updated) => {
+          setRecords((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+          setSelected(updated);
+          toast.success('Centre updated');
+        }}
       />
     </div>
   );

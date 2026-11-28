@@ -208,9 +208,13 @@ export default function CentreSubmissionsPage() {
         centre={selected}
         open={!!selected}
         onClose={() => setSelected(null)}
-        onEdit={() => setSelected(null)}
         onApprove={approve}
         onReject={(c) => { setRejectingId(c.id); setRejectReason(''); }}
+        onSave={(updated) => {
+          setRecords((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+          setSelected(updated);
+          toast.success('Centre updated');
+        }}
       />
 
       {rejectingId && (

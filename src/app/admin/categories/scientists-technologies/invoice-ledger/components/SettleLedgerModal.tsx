@@ -8,6 +8,7 @@ interface SettleLedgerModalProps {
   row: InvoiceLedgerRow | null;
   note: string;
   saving: boolean;
+  entityLabel?: string;
   onNote: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -18,6 +19,7 @@ export default function SettleLedgerModal({
   row,
   note,
   saving,
+  entityLabel = 'Scientist',
   onNote,
   onCancel,
   onConfirm,
@@ -48,8 +50,8 @@ export default function SettleLedgerModal({
 
         <div className="p-4 space-y-4">
           <div className="rounded-xl bg-neutral-bg-light p-3 text-xs space-y-1">
-            <p className="flex justify-between"><span className="text-neutral-gray-medium">Scientist</span><span className="font-semibold text-neutral-black">{row.scientist?.name || '—'}</span></p>
-            <p className="flex justify-between"><span className="text-neutral-gray-medium">Scientist net</span><span className="font-semibold text-neutral-black">{formatAdminMoney(row.scientistNet, row.currency)}</span></p>
+            <p className="flex justify-between"><span className="text-neutral-gray-medium">{entityLabel}</span><span className="font-semibold text-neutral-black">{row.scientist?.name || '—'}</span></p>
+            <p className="flex justify-between"><span className="text-neutral-gray-medium">{entityLabel} net</span><span className="font-semibold text-neutral-black">{formatAdminMoney(row.scientistNet, row.currency)}</span></p>
             <p className="flex justify-between"><span className="text-neutral-gray-medium">Charged</span><span className="font-semibold text-neutral-black">{formatAdminMoney(row.chargedAmount, row.currency)}</span></p>
           </div>
 

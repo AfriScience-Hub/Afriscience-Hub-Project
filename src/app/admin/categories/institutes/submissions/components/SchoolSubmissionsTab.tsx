@@ -124,18 +124,18 @@ export default function SchoolSubmissionsTab() {
 
       <div className="rounded-xl border border-neutral-gray-light bg-white shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[1040px]">
+          <table className="w-full text-sm min-w-[1320px]">
             <thead>
               <tr className="border-b border-neutral-gray-light bg-neutral-bg-light/60">
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Educational Institute</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Class</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Program</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Ownership</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Gender</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Services</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Submitted By</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Submitted On</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Status</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Educational Institute</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Class</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Program</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Ownership</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Gender</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Services</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Submitted By</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Submitted On</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium whitespace-nowrap">Status</th>
                 <th className="text-right px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Actions</th>
               </tr>
             </thead>
@@ -185,7 +185,12 @@ export default function SchoolSubmissionsTab() {
         <PagePagination page={page} totalPages={totalPages} perPage={perPage} total={SCHOOL_STATS.total} count={filtered.length} noun="submissions" onPage={setPage} />
       </div>
 
-      <SchoolDetailModal school={selected} open={!!selected} onClose={() => setSelected(null)} onEdit={() => setSelected(null)} onApprove={approve} onReject={(s) => { setRejectingId(s.id); setRejectReason(''); }} />
+      <SchoolDetailModal school={selected} open={!!selected} onClose={() => setSelected(null)} onApprove={approve} onReject={(s) => { setRejectingId(s.id); setRejectReason(''); }}
+        onSave={(updated) => {
+          setRecords((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+          setSelected(updated);
+          toast.success('Listing updated');
+        }} />
 
       {rejectingId && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setRejectingId(null)}>

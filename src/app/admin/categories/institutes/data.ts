@@ -69,6 +69,7 @@ export interface AdminSchool {
   workflowStatus: SubmissionStatus;
   listingStatus: ListingStatus;
   verification: Verification;
+  pendingUpdate?: boolean;
   views: number;
   reason?: string;
 }
@@ -121,6 +122,7 @@ export interface AdminUniversity {
   workflowStatus: SubmissionStatus;
   listingStatus: ListingStatus;
   verification: Verification;
+  pendingUpdate?: boolean;
   views: number;
   reason?: string;
 }

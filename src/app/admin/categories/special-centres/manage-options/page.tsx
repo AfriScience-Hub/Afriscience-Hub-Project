@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
   ArrowLeft, Microscope, Search, Plus, LayoutGrid, Layers, Briefcase,
-  Users, Globe, Tag,
+  Users, Tag,
 } from 'lucide-react';
 import {
   MANAGE_TABS, TAB_DESCRIPTIONS, TAB_SINGULAR, CENTRE_FIELDS,
@@ -30,7 +30,6 @@ const TAB_ICONS: Record<ManageTab, React.ComponentType<{ className?: string }>> 
   Services: Briefcase,
   Ownership: Users,
   Price: Tag,
-  Country: Globe,
 };
 
 export default function ManageOptionsPage() {
@@ -96,16 +95,8 @@ export default function ManageOptionsPage() {
   const handleAddUnder = (field: string) => { setEditing(null); setPendingField(field); setDialogOpen(true); };
   const handleEdit = (opt: ManagedOption) => { setEditing(opt); setPendingField(null); setDialogOpen(true); };
 
-  /** Saving the category price also refreshes the per-group Country prices. */
   const handleCategoryPriceSave = (price: CategoryPrice) => {
     setCategoryPrice(price);
-    setOptions((prev) => ({
-      ...prev,
-      Country: prev.Country.map((row) => ({
-        ...row,
-        price: row.id === 'k-1' ? price.africaOne : row.id === 'k-2' ? price.nonAfricaOne : row.price,
-      })),
-    }));
   };
 
   const handleSidePriceSave = (
@@ -185,7 +176,7 @@ export default function ManageOptionsPage() {
               itemNounPlural="categories"
               africanTitle="African Specialist Centres"
               nonAfricanTitle="Non-African Specialist Centres"
-              footnote="Non-African specialist centre listings also add the Country fee configured under the Country tab."
+              footnote="Prices apply to the selected number of categories for each region."
               onEditAfrican={() => setPriceSide('african')}
               onEditNonAfrican={() => setPriceSide('nonAfrican')}
             />
@@ -218,6 +209,7 @@ export default function ManageOptionsPage() {
                     options={filtered}
                     showPrice={false}
                     showNote={showNote}
+                    showNoteInline={activeTab === 'Categories'}
                     singular={TAB_SINGULAR[activeTab]}
                     emptyHint={`No ${activeTab.toLowerCase()} added under this field yet.`}
                     onEdit={handleEdit}
@@ -233,6 +225,7 @@ export default function ManageOptionsPage() {
                   priceMode="row"
                   categoryPrice={categoryPrice}
                   showNote={showNote}
+                  showNoteInline={activeTab === 'Categories'}
                   onEdit={handleEdit}
                   onDelete={(id, name) => setDeleting({ id, name })}
                   onToggleStatus={handleToggleStatus}

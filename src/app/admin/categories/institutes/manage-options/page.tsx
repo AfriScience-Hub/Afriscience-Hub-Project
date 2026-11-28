@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
   ArrowLeft, Building2, Search, Plus, GraduationCap,
-  Briefcase, Wrench, Globe, Tag, Users, BookOpen, Layers,
+  Briefcase, Wrench, Tag, Users, BookOpen, Layers,
 } from 'lucide-react';
 import OptionsTable from '../../special-centres/manage-options/components/OptionsTable';
 import FieldSections from '../../special-centres/manage-options/components/FieldSections';
@@ -40,7 +40,6 @@ const TAB_ICONS: Record<ManageTab, React.ComponentType<{ className?: string }>> 
   Ownership: Wrench,
   Services: Briefcase,
   Price: Tag,
-  Country: Globe,
   Faculties: Layers,
   'Program Levels': GraduationCap,
 };
@@ -117,16 +116,6 @@ export default function InstituteManageOptionsPage() {
 
   const handleOwnershipPriceSave = (next: CategoryPrice) => {
     setOwnershipPrice((prev) => ({ ...prev, [group]: next }));
-    setOptions((prev) => ({
-      ...prev,
-      [group]: {
-        ...prev[group],
-        Country: prev[group].Country.map((row) => ({
-          ...row,
-          price: row.id.endsWith('1') ? next.africaOne : row.id.endsWith('2') ? next.nonAfricaOne : row.price,
-        })),
-      },
-    }));
   };
 
   const handleSidePriceSave = (
@@ -209,7 +198,7 @@ export default function InstituteManageOptionsPage() {
               itemNounPlural="ownerships"
               africanTitle={group === 'university' ? 'African Universities' : 'African Primary & Secondary Schools'}
               nonAfricanTitle={group === 'university' ? 'Non-African Universities' : 'Non-African Primary & Secondary Schools'}
-              footnote="Non-African institute listings also add the Country fee configured under the Country tab."
+              footnote="Prices apply to the selected number of ownership types for each region."
               onEditAfrican={() => setPriceSide('african')}
               onEditNonAfrican={() => setPriceSide('nonAfrican')}
             />
@@ -236,7 +225,8 @@ export default function InstituteManageOptionsPage() {
                 </div>
               ) : (
                 <OptionsTable options={filtered} showPrice={showTablePrice} priceMode="row"
-                  categoryPrice={price} showNote={showNote} onEdit={handleEdit} onDelete={(id, name) => setDeleting({ id, name })} onToggleStatus={handleToggleStatus} />
+                  categoryPrice={price} showNote={showNote} showNoteInline={activeTab === 'Ownership'}
+                  onEdit={handleEdit} onDelete={(id, name) => setDeleting({ id, name })} onToggleStatus={handleToggleStatus} />
               )}
 
               <div className="px-4 py-2.5 border-t border-neutral-gray-light bg-neutral-bg-light/30">

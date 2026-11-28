@@ -9,6 +9,7 @@ import { fetchFullProfile } from '@/store/profileSlice';
 import { useScientistOptions } from '@/app/data/scientistOptions';
 import { uploadFile } from '@/lib/upload';
 import { formatAmountDisplay } from '@/lib/amounts';
+import { friendlyErrorMessage, isNetworkError } from '@/lib/errors';
 import { type DocEntry, EMPTY_DOC } from '../DocList';
 import type { MediaItem } from './components/ScientistGallerySection';
 import type { ScientistPlan } from './components/ScientistPriceModal';
@@ -349,8 +350,13 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
           degreeCertificateFile: null,
         }));
       }
-    } catch {
-      throw new Error('Failed to upload some files. Please try again.');
+    } catch (error) {
+      if (isNetworkError(error)) {
+        throw new Error(
+          "We couldn't upload your files because the connection was lost. Check your internet connection and try again.",
+        );
+      }
+      throw new Error(friendlyErrorMessage(error));
     }
 
     return buildPayloadFrom({

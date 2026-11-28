@@ -13,6 +13,19 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // When FedCM is disabled, the Google Sign-In popup falls back to a normal
+  // popup window. It needs same-origin-allow-popups to communicate back to
+  // this page; without it the popup opens blank or never returns a token.
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+        ],
+      },
+    ];
+  },
   /* config options here */
   images: {
     remotePatterns: [

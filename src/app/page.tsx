@@ -8,6 +8,7 @@ import { HomeCategoriesGrid } from './components/HomeCategoriesGrid';
 import { HomeAdSlider } from './components/HomeAdSlider';
 import { HomeInstitutesSection } from './components/HomeInstitutesSection';
 import { HomeInnovationsSection } from './components/HomeInnovationsSection';
+import { HomeScientistsSection } from './components/HomeScientistsSection';
 import { HomeSpecialistCentersSection } from './components/HomeSpecialistCentersSection';
 import { HomePartnersSlider } from './components/HomePartnersSlider';
 import { HomeLoginPromptModal } from './components/HomeLoginPromptModal';
@@ -30,6 +31,7 @@ export default function HomePage() {
       <HomeAdSlider />
       <HomeInstitutesSection />
       <HomeInnovationsSection />
+      <HomeScientistsSection />
       <HomeSpecialistCentersSection />
       <HomePartnersSlider />
 

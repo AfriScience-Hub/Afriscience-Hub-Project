@@ -1,4 +1,5 @@
 import { isAdminPath, isProtectedPath } from './authRoutes';
+import { friendlyApiMessage, friendlyErrorMessage } from './errors';
 import {
   clearStoredAuth,
   getStoredRefreshToken,
@@ -228,18 +229,25 @@ function handleAuthFailure(scope: AuthScope, options: ApiRequestOptions) {
   redirectToLogin(scope, options);
 }
 
+function announceNetworkEvent(name: 'app:network-slow' | 'app:network-unreachable') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(name));
+}
+
 function requestError(data: ApiResponse<unknown>, status: number): Error {
-  const details = (data as any)?.errors || (data as any)?.error;
-  const error = new Error(
-    Array.isArray(details)
-      ? details.join('\n')
-      : data.message || data.error || `Request failed (${status})`,
-  ) as Error & { status?: number; details?: unknown; payload?: unknown };
+  const message = friendlyApiMessage(data, status);
+  const error = new Error(message) as Error & {
+    status?: number;
+    details?: unknown;
+    payload?: unknown;
+    isNetworkError?: boolean;
+  };
   error.status = status;
   // Keep the machine-readable details (e.g. wallet required/available) so
   // callers can show a useful message before redirecting.
   error.details = (data as any)?.details;
   error.payload = data;
+  error.isNetworkError = status === 0;
   return error;
 }
 
@@ -285,14 +293,28 @@ async function request<T>(
     ...fetchOpts.headers,
   };
 
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    ...fetchOpts,
-    headers,
-    // Must be 'include' so the browser sends/stores the HttpOnly refresh-token
-    // cookie (login sets it, /auth/refresh reads it, /auth/logout clears it).
-    // document.cookie will NEVER show it — that is expected for HttpOnly cookies.
-    credentials: 'include',
-  });
+  // Warn while the request is still in flight, not only after it finishes.
+  const slowTimer =
+    typeof window !== 'undefined'
+      ? window.setTimeout(() => announceNetworkEvent('app:network-slow'), 8000)
+      : null;
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${endpoint}`, {
+      ...fetchOpts,
+      headers,
+      // Must be 'include' so the browser sends/stores the HttpOnly refresh-token
+      // cookie (login sets it, /auth/refresh reads it, /auth/logout clears it).
+      // document.cookie will NEVER show it — that is expected for HttpOnly cookies.
+      credentials: 'include',
+    });
+  } catch (error) {
+    if (slowTimer) window.clearTimeout(slowTimer);
+    announceNetworkEvent('app:network-unreachable');
+    throw requestError({ message: friendlyErrorMessage(error) }, 0);
+  }
+  if (slowTimer) window.clearTimeout(slowTimer);
 
   let data: ApiResponse<T>;
   try {

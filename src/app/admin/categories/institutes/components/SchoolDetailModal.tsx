@@ -1,22 +1,25 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import {
   X, IdCard, GraduationCap, DollarSign, MapPin, Pencil, CheckCircle, XCircle, EyeOff, CalendarDays, BookOpen,
 } from 'lucide-react';
 import CollapsibleSection from '@/app/dashboard/upload-new-listing/components/CollapsibleSection';
 import { Field, Chips, Bullets, SubHeading } from './ModalParts';
+import SchoolEditForm from './SchoolEditForm';
 import type { AdminSchool, SubmissionStatus } from '../data';
 
 interface Props {
   school: AdminSchool | null;
   open: boolean;
   onClose: () => void;
-  onEdit: (s: AdminSchool) => void;
+  onEdit?: (s: AdminSchool) => void;
   onApprove: (s: AdminSchool) => void;
   onReject: (s: AdminSchool) => void;
   /** Optional publish toggle, supplied by the All Institutes table. */
   onTogglePublish?: (s: AdminSchool) => void;
+  onSave?: (s: AdminSchool) => void;
 }
 
 const STATUS_TONE: Record<SubmissionStatus, string> = {
@@ -27,11 +30,26 @@ const STATUS_TONE: Record<SubmissionStatus, string> = {
 };
 
 /** Full record for one Primary & Secondary school, shown on row click. */
-export default function SchoolDetailModal({ school, open, onClose, onEdit, onApprove, onReject, onTogglePublish }: Props) {
+export default function SchoolDetailModal({ school, open, onClose, onApprove, onReject, onTogglePublish, onSave }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<AdminSchool | null>(school);
+
+  useEffect(() => {
+    if (open && school) {
+      setDraft(school);
+      setEditing(false);
+    }
+  }, [open, school]);
+
   if (!open || !school) return null;
 
   const isPending = school.workflowStatus === 'Pending Review';
   const isPublished = school.listingStatus === 'Published';
+
+  const save = () => {
+    if (draft) onSave?.(draft);
+    setEditing(false);
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
@@ -43,12 +61,27 @@ export default function SchoolDetailModal({ school, open, onClose, onEdit, onApp
               {school.class} · Submitted on {school.submittedOn} {school.submittedTime}
             </p>
           </div>
-          <button onClick={onClose} className="h-9 w-9 rounded-full bg-neutral-bg-light hover:bg-neutral-gray-light flex items-center justify-center cursor-pointer shrink-0">
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {!editing && onSave && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-gray-light bg-white px-3 py-1.5 text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </button>
+            )}
+            <button onClick={onClose} className="h-9 w-9 rounded-full bg-neutral-bg-light hover:bg-neutral-gray-light flex items-center justify-center cursor-pointer shrink-0">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          {editing && draft ? (
+            <SchoolEditForm value={draft} onChange={setDraft} />
+          ) : (
+          <>
           <CollapsibleSection title="Educational Institute identity" icon={<IdCard className="h-5 w-5 text-brand-red-600" />} defaultOpen>
             <div className="space-y-4">
               <div className="flex gap-4 items-start">
@@ -207,18 +240,31 @@ export default function SchoolDetailModal({ school, open, onClose, onEdit, onApp
               <Field label="Facebook" value={school.socials.Facebook} />
             </div>
           </CollapsibleSection>
+          </>
+          )}
         </div>
 
         <div className="px-6 py-4 bg-white rounded-b-2xl border-t border-neutral-gray-light flex items-center justify-between shrink-0 gap-3">
-          <button onClick={onClose} className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer">Close</button>
+          <button onClick={onClose} className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer">
+            {editing ? 'Cancel' : 'Close'}
+          </button>
           <div className="flex gap-2">
-            <button
-              onClick={() => onEdit(school)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
-            >
-              <Pencil className="h-3.5 w-3.5" /> Edit
-            </button>
-            {isPending ? (
+            {editing ? (
+              <>
+                <button
+                  onClick={() => { setDraft(school); setEditing(false); }}
+                  className="px-4 py-2 rounded-xl border border-neutral-gray-light text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={save}
+                  className="px-4 py-2 rounded-xl bg-[#453DD8] text-white text-xs font-semibold hover:bg-[#3a33c0] cursor-pointer"
+                >
+                  Save Changes
+                </button>
+              </>
+            ) : isPending ? (
               <>
                 <button
                   onClick={() => { onReject(school); onClose(); }}

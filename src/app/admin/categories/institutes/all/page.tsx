@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Building2, GraduationCap } from 'lucide-react';
+import { ArrowLeft, Building2, GraduationCap, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import SchoolsTab from './components/SchoolsTab';
 import UniversitiesTab from './components/UniversitiesTab';
@@ -33,9 +33,14 @@ export default function AllInstitutesPage() {
           </h1>
           <p className="text-[11px] text-neutral-gray-dark mt-1">Manage, view and update all institute listings on AfriScience Hub.</p>
         </div>
-        <Link href="/admin/categories/institutes" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-gray-light bg-white text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer shrink-0">
-          <ArrowLeft className="h-4 w-4" /> Back
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link href="/admin/categories/institutes/invoice-ledger" className="inline-flex items-center gap-1.5 rounded-xl bg-brand-navy-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-navy-800">
+            <Receipt className="h-4 w-4" /> Invoice Ledger
+          </Link>
+          <Link href="/admin/categories/institutes" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-neutral-gray-light bg-white text-xs font-semibold hover:bg-neutral-bg-light cursor-pointer shrink-0">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-neutral-gray-light pb-3">

@@ -40,7 +40,7 @@ export interface CategoryPrice {
   nonAfricaTwoOrMore?: string;
 }
 
-export type ManageTab = 'Fields' | 'Categories' | 'Services' | 'Ownership' | 'Price' | 'Country';
+export type ManageTab = 'Fields' | 'Categories' | 'Services' | 'Ownership' | 'Price';
 
 export const MANAGE_TABS: { id: ManageTab; label: string }[] = [
   { id: 'Fields', label: 'Fields' },
@@ -48,7 +48,6 @@ export const MANAGE_TABS: { id: ManageTab; label: string }[] = [
   { id: 'Services', label: 'Services' },
   { id: 'Ownership', label: 'Ownership' },
   { id: 'Price', label: 'Price' },
-  { id: 'Country', label: 'Country' },
 ];
 
 /** Singular form of each tab label for "Add X" / "Edit X" button text. */
@@ -58,7 +57,6 @@ export const TAB_SINGULAR: Record<ManageTab, string> = {
   Services: 'Service',
   Ownership: 'Ownership',
   Price: 'Price',
-  Country: 'Country',
 };
 
 export const TAB_DESCRIPTIONS: Record<ManageTab, string> = {
@@ -67,17 +65,16 @@ export const TAB_DESCRIPTIONS: Record<ManageTab, string> = {
   Services: 'Services are the individual offerings a centre provides to its visitors.',
   Ownership: 'Ownership indicates who owns or leads the specialist centre.',
   Price: 'Configure the shared listing prices for African and non-African specialist centres based on whether they select one category or more than one category.',
-  Country: 'Countries set the listing price for African and non-African centres.',
 };
 
 /** Only Categories carry the info icon, so only they get a note field. */
-export const TABS_WITHOUT_NOTE: ManageTab[] = ['Fields', 'Services', 'Ownership', 'Price', 'Country'];
+export const TABS_WITHOUT_NOTE: ManageTab[] = ['Fields', 'Services', 'Ownership', 'Price'];
 
 /** Tabs whose table renders a Price column. */
-export const TABS_TABLE_PRICE: ManageTab[] = ['Country'];
+export const TABS_TABLE_PRICE: ManageTab[] = [];
 
-/** Tabs whose Add / Edit dialog accepts a price (per-row, i.e. Country only). */
-export const TABS_DIALOG_PRICE: ManageTab[] = ['Country'];
+/** Tabs whose Add / Edit dialog accepts a price (per-row). */
+export const TABS_DIALOG_PRICE: ManageTab[] = [];
 
 /** Tabs that expose the "Create price" button beside "Add X". */
 export const TABS_WITH_CREATE_PRICE: ManageTab[] = [];
@@ -116,10 +113,6 @@ export const SEED_OPTIONS: Record<ManageTab, ManagedOption[]> = {
     { id: 'o-5', name: 'Academic | Institution', status: 'Active', isActive: true, count: 5 },
   ],
   Price: [],
-  Country: [
-    { id: 'k-1', name: 'African countries', status: 'Active', isActive: true, price: '5000', count: 54 },
-    { id: 'k-2', name: 'Non-African countries', status: 'Active', isActive: true, price: '12000', count: 32 },
-  ],
 };
 
 /** Default shared category price, stored in the smallest unit. */

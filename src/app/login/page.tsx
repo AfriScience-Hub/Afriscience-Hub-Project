@@ -7,9 +7,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff, Phone, Loader2 } from 'lucide-react';
 import littleLogo from "../../assets/littleLogo.png";
 import { Button } from '../components/ui/Button';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../context/AuthContext';
 import { useAppDispatch } from '@/store/hooks';
-import { fetchGoogleClientId, googleAuth } from '@/store/authSlice';
+import { fetchGoogleClientId } from '@/store/authSlice';
 import { toast } from 'sonner';
 
 function LoginContent() {
@@ -22,7 +23,6 @@ function LoginContent() {
   const rememberRef = useRef(false);
   rememberRef.current = remember;
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
-  const [gsiReady, setGsiReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const { login, googleLogin, isAuthenticated } = useAuth();
   const dispatch = useAppDispatch();
@@ -30,8 +30,6 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('from') || '/dashboard';
   const reason = searchParams.get('reason');
-  const scriptLoadedRef = useRef(false);
-  const gsiInitializedRef = useRef(false);
 
   // Session expired toast
   useEffect(() => {
@@ -68,57 +66,10 @@ function LoginContent() {
         setGoogleClientId(id);
       } else {
         console.warn('No client ID field found in response. Full response:', data);
-        toast.error('Google client ID not found in server response. Check console for full response.');
+        toast.error("We couldn't start Google sign-in right now. Please try again or use your email/phone.");
       }
     });
   }, [dispatch]);
-
-  // Load Google Identity Services script once we have a client ID.
-  useEffect(() => {
-    if (!googleClientId || scriptLoadedRef.current) return;
-    scriptLoadedRef.current = true;
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
-      setGsiReady(true);
-    };
-    script.onerror = () => {
-      toast.error('Failed to load Google Identity Services.');
-    };
-    document.head.appendChild(script);
-
-    return () => {
-      if (script.parentNode) script.parentNode.removeChild(script);
-    };
-  }, [googleClientId]);
-
-  // Initialize Google Identity Services once script is ready.
-  useEffect(() => {
-    if (!gsiReady || gsiInitializedRef.current || !googleClientId) return;
-    if (!(window as any).google?.accounts?.id) {
-      console.error('Google Identity Services not available on window');
-      toast.error('Google sign-in is not available at the moment.');
-      return;
-    }
-    gsiInitializedRef.current = true;
-
-    try {
-      (window as any).google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: (resp: any) => {
-          const token = resp?.credential;
-          if (!token) return;
-          handleGoogleResponse(token);
-        },
-      });
-    } catch (err: any) {
-      console.error('Google initialize failed:', err);
-      toast.error(`Google sign-in initialization failed: ${err?.message || err}`);
-    }
-  }, [gsiReady, googleClientId]);
 
   // --- Early returns AFTER all hooks ---
   if (isAuthenticated) {
@@ -135,19 +86,6 @@ function LoginContent() {
       toast.error(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = () => {
-    if (!(window as any).google?.accounts?.id) {
-      toast.error('Google sign-in is not available.');
-      return;
-    }
-    try {
-      (window as any).google.accounts.id.prompt();
-    } catch (err: any) {
-      console.error('Google prompt failed:', err);
-      toast.error(`Google sign-in failed: ${err?.message || err}`);
     }
   };
 
@@ -190,20 +128,11 @@ function LoginContent() {
         </div>
 
         <div className="mt-8 space-y-6">
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            className="flex w-full items-center justify-center gap-3 rounded-md border border-neutral-gray-light bg-white px-4 py-2.5 text-sm font-medium text-neutral-gray-dark hover:bg-neutral-bg-light focus:outline-none focus:ring-2 focus:ring-brand-red-600 focus:ring-offset-2 transition-colors cursor-pointer"
-          >
-            <svg className="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12.0003 20.45C16.6493 20.45 20.5504 17.279 21.9698 13.064H12.0003V10.957H23.506C23.6335 11.666 23.7003 12.396 23.7003 13.146C23.7003 19.646 18.4593 24.914 12.0003 24.914C5.33427 24.914 -0.0707016 19.509 -0.0707016 12.843C-0.0707016 6.17697 5.33427 0.771973 12.0003 0.771973C15.1433 0.771973 17.8423 1.87997 19.9304 3.68497L16.8903 6.72497C15.9683 5.86597 14.2883 4.97897 12.0003 4.97897C7.6563 4.97897 4.13527 8.49997 4.13527 12.844C4.13527 17.188 7.6563 20.709 12.0003 20.709Z" fill="#4285F4" />
-              <path d="M23.4998 10.957V13.064H11.9998V10.957H23.4998Z" fill="#4285F4" />
-              <path d="M5.45982 18.421L4.13482 12.844L5.45982 7.26697C3.99982 9.58797 3.99982 12.523 5.45982 18.421Z" fill="#34A853" />
-              <path d="M11.9997 24.914C16.6487 24.914 20.5498 21.743 21.9692 17.528L18.4792 14.896C17.0692 18.24 14.0792 20.709 11.9997 20.709C7.65574 20.709 4.13474 17.188 4.13474 12.844C4.13474 12.736 4.13974 12.631 4.14874 12.526L0.592743 15.319C1.94674 20.914 6.94674 24.914 11.9997 24.914Z" fill="#34A853" />
-              <path d="M21.9693 8.16103L18.4793 10.793C17.0693 7.44903 14.0793 4.98003 11.9998 4.98003C9.71175 4.98003 8.03175 5.86703 7.10975 6.72603L4.06975 3.68603C6.15775 1.88103 8.85675 0.773026 11.9998 0.773026C17.0528 0.773026 22.0528 4.77303 23.4068 10.368L21.9693 8.16103Z" fill="#EA4335" />
-            </svg>
-            Continue with Google
-          </button>
+          <GoogleSignInButton
+            clientId={googleClientId}
+            onCredential={handleGoogleResponse}
+            disabled={loading}
+          />
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
