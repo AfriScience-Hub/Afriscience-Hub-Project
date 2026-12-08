@@ -71,8 +71,6 @@ src/
 │   │   │   ├── voting/page.tsx
 │   │   │   ├── awards/page.tsx
 │   │   │   └── impact-stories/page.tsx
-│   │   ├── approvals/page.tsx
-│   │   ├── verification-centre/page.tsx
 │   │   ├── invoices/page.tsx
 │   │   ├── notifications/page.tsx
 │   │   ├── reports-analytics/page.tsx
@@ -446,8 +444,6 @@ Admin portal at `src/app/admin` with authentication, dashboard, and management p
 | `/admin/categories/voting` | Live voting monitor |
 | `/admin/categories/awards` | Awards and fellowships |
 | `/admin/categories/impact-stories` | Impact stories |
-| `/admin/approvals` | Pending approvals queue |
-| `/admin/verification-centre` | Profile verification |
 | `/admin/invoices` | Invoice tracking |
 | `/admin/notifications` | System notifications |
 | `/admin/reports-analytics` | Analytics and reports |
@@ -507,10 +503,6 @@ src/app/admin/
 │   │   └── page.tsx                        # Awards and fellowships
 │   └── impact-stories/
 │       └── page.tsx                        # Impact stories
-├── approvals/
-│   └── page.tsx                            # /admin/approvals
-├── verification-centre/
-│   └── page.tsx                            # /admin/verification-centre
 ├── invoices/
 │   └── page.tsx                            # /admin/invoices
 ├── notifications/

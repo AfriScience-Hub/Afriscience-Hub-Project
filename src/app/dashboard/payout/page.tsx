@@ -1,112 +1,203 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search, ShieldCheck, Wallet } from 'lucide-react';
+import { ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAppSelector } from '@/store/hooks';
 import { cn } from '@/lib/utils';
-import { formatUsd, MOCK_PAYOUT_JOBS, type PayoutJob } from './data';
-import PayoutCheckoutModal from './components/PayoutCheckoutModal';
-import PayoutJobDetailModal from './components/PayoutJobDetailModal';
+import {
+  formatUsd,
+  matchesPayoutSearch,
+  MOCK_PAYOUT_JOBS,
+  MOCK_PAYOUT_TRANSACTIONS,
+  newCheckoutId,
+  sumPayoutTotals,
+  type PayoutJob,
+  type PayoutTransaction,
+} from './data';
+import { saveDispute } from '@/lib/payoutDisputes';
 import PayoutSummaryCards from './components/PayoutSummaryCards';
+import PayoutSearchBar from './components/PayoutSearchBar';
 import PayoutJobsTable from './components/PayoutJobsTable';
+import PayoutRequestsPanel from './components/PayoutRequestsPanel';
+import PayoutStatusPanel from './components/PayoutStatusPanel';
+import TransactionHistoryTable from './components/TransactionHistoryTable';
+import PayoutInvoiceModal from './components/PayoutInvoiceModal';
+import PayoutJobDetailModal from './components/PayoutJobDetailModal';
+import FailureNoticeModal from './components/FailureNoticeModal';
+import DisputeFormModal, { type DisputeFormValues } from './components/DisputeFormModal';
+import RequestReviewModal from './components/RequestReviewModal';
+import type { JobActionHandlers } from './components/jobActions';
 
-type FilterTab = 'all' | 'completed' | 'in_progress' | 'requested' | 'paid';
+type FilterTab =
+  | 'all'
+  | 'completed'
+  | 'in_progress'
+  | 'payout_requests'
+  | 'pending'
+  | 'successful'
+  | 'history';
 
 const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'all', label: 'All Jobs' },
-  { id: 'completed', label: 'Completed (Ready)' },
+  { id: 'completed', label: 'Completed Jobs' },
   { id: 'in_progress', label: 'In Progress' },
-  { id: 'requested', label: 'Payout Requested' },
-  { id: 'paid', label: 'Paid Out' },
+  { id: 'payout_requests', label: 'Payout Requests' },
+  { id: 'pending', label: 'Pending Payouts' },
+  { id: 'successful', label: 'Successful Payouts' },
+  { id: 'history', label: 'Transaction History' },
 ];
 
 export default function PayoutPage() {
+  const user = useAppSelector((state) => state.auth.user);
   const [jobs, setJobs] = useState<PayoutJob[]>(MOCK_PAYOUT_JOBS);
+  const [transactions, setTransactions] = useState<PayoutTransaction[]>(MOCK_PAYOUT_TRANSACTIONS);
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [search, setSearch] = useState('');
-  const [checkoutJobs, setCheckoutJobs] = useState<PayoutJob[]>([]);
   const [detailJob, setDetailJob] = useState<PayoutJob | null>(null);
+  const [failureJob, setFailureJob] = useState<PayoutJob | null>(null);
+  const [disputeJob, setDisputeJob] = useState<PayoutJob | null>(null);
+  const [reviewJob, setReviewJob] = useState<PayoutJob | null>(null);
+  const [invoiceTransaction, setInvoiceTransaction] = useState<PayoutTransaction | null>(null);
 
-  const completedReadyJobs = useMemo(
-    () => jobs.filter((j) => j.status === 'Completed'),
-    [jobs],
-  );
-  const inProgressJobs = useMemo(
-    () => jobs.filter((j) => j.status === 'In Progress'),
-    [jobs],
-  );
-  const requestedJobs = useMemo(
-    () => jobs.filter((j) => j.status === 'Payout Requested'),
-    [jobs],
-  );
-  const paidOutJobs = useMemo(
-    () => jobs.filter((j) => j.status === 'Paid Out'),
-    [jobs],
-  );
+  const query = search.trim().toLowerCase();
 
-  const availableEscrowTotal = useMemo(
-    () => completedReadyJobs.reduce((sum, j) => sum + j.total, 0),
-    [completedReadyJobs],
-  );
-  const inProgressEscrowTotal = useMemo(
-    () => inProgressJobs.reduce((sum, j) => sum + j.total, 0),
-    [inProgressJobs],
-  );
-  const processingEscrowTotal = useMemo(
-    () => requestedJobs.reduce((sum, j) => sum + j.total, 0),
-    [requestedJobs],
-  );
-  const paidOutTotal = useMemo(
-    () => paidOutJobs.reduce((sum, j) => sum + j.total, 0),
-    [paidOutJobs],
-  );
+  const completedJobs = useMemo(() => jobs.filter((job) => job.status === 'Completed'), [jobs]);
+  const inProgressJobs = useMemo(() => jobs.filter((job) => job.status === 'In Progress'), [jobs]);
+  const requestedJobs = useMemo(() => jobs.filter((job) => job.status === 'Payout Requested'), [jobs]);
+  const pendingJobs = useMemo(() => jobs.filter((job) => job.status === 'Pending Payout'), [jobs]);
+  const successfulJobs = useMemo(() => jobs.filter((job) => job.status === 'Successful'), [jobs]);
 
-  const visibleJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      if (activeTab === 'completed' && job.status !== 'Completed') return false;
-      if (activeTab === 'in_progress' && job.status !== 'In Progress') return false;
-      if (activeTab === 'requested' && job.status !== 'Payout Requested') return false;
-      if (activeTab === 'paid' && job.status !== 'Paid Out') return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const hay = `${job.reference} ${job.jobTitle} ${job.listingName} ${job.clientName} ${job.listingCategory}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [jobs, activeTab, search]);
+  const visibleJobs = useMemo(
+    () => jobs.filter((job) => matchesPayoutSearch(job, query)),
+    [jobs, query],
+  );
+  const visibleRequested = useMemo(
+    () => requestedJobs.filter((job) => matchesPayoutSearch(job, query)),
+    [requestedJobs, query],
+  );
+  const visiblePending = useMemo(
+    () => pendingJobs.filter((job) => matchesPayoutSearch(job, query)),
+    [pendingJobs, query],
+  );
+  const visibleSuccessful = useMemo(
+    () => successfulJobs.filter((job) => matchesPayoutSearch(job, query)),
+    [successfulJobs, query],
+  );
+  const visibleTransactions = useMemo(() => {
+    if (!query) return transactions;
+    return transactions.filter(
+      (transaction) =>
+        transaction.id.toLowerCase().includes(query) ||
+        transaction.status.toLowerCase().includes(query),
+    );
+  }, [transactions, query]);
 
-  const handleOpenCheckout = (targetJobs: PayoutJob[]) => {
-    if (targetJobs.length === 0) return;
-    setCheckoutJobs(targetJobs);
+  const readyTotal = sumPayoutTotals(completedJobs).netAmount;
+  const inProgressTotal = sumPayoutTotals(inProgressJobs).netAmount;
+  const pendingTotal = sumPayoutTotals(pendingJobs).netAmount;
+  const successfulTotal = sumPayoutTotals(successfulJobs).netAmount;
+
+  const setJobStatus = (job: PayoutJob, status: PayoutJob['status'], escrowNote: string) => {
+    setJobs((prev) =>
+      prev.map((item) => (item.id === job.id ? { ...item, status, escrowNote } : item)),
+    );
   };
 
-  const handleConfirmCheckout = (destination: string) => {
-    const ids = new Set(checkoutJobs.map((j) => j.id));
-    const totalDisbursed = checkoutJobs.reduce((sum, j) => sum + j.total, 0);
+  const handlers: JobActionHandlers = {
+    onViewDetail: setDetailJob,
+    onAddToRequest: (job) => {
+      setJobs((prev) =>
+        prev.map((item) =>
+          item.id === job.id
+            ? {
+                ...item,
+                status: 'Payout Requested',
+                failureReason: null,
+                escrowNote: 'Added to payout requests. Submit checkout to authorize disbursement.',
+              }
+            : item,
+        ),
+      );
+      toast.success(`"${job.jobTitle}" added to your payout request.`);
+    },
+    onRemoveFromRequest: (job) => {
+      setJobStatus(job, 'Completed', 'Removed from payout request. Funds remain in escrow, ready for checkout.');
+      toast.success(`"${job.jobTitle}" returned to Completed Jobs.`);
+    },
+    onFailureNotice: setFailureJob,
+    onDispute: setDisputeJob,
+    onRequestReview: setReviewJob,
+  };
+
+  const handleCheckout = (method: string) => {
+    if (requestedJobs.length === 0) return;
+    const ids = new Set(requestedJobs.map((job) => job.id));
+    const amounts = sumPayoutTotals(requestedJobs);
+    const transaction: PayoutTransaction = {
+      id: newCheckoutId(),
+      date: new Date().toISOString().slice(0, 10),
+      amount: amounts.netAmount,
+      status: 'Processing',
+      method,
+      jobIds: requestedJobs.map((job) => job.id),
+    };
+
     setJobs((prev) =>
       prev.map((job) =>
         ids.has(job.id)
           ? {
               ...job,
-              status: 'Payout Requested',
-              escrowNote: `Checkout notification sent to AfriScience Hub (${destination}). Processing escrow release.`,
+              status: 'Pending Payout',
+              failureReason: null,
+              escrowNote: `Checkout received via ${method}. Disbursement is queued for the next payout run.`,
             }
           : job,
       ),
     );
-    setCheckoutJobs([]);
+    setTransactions((prev) => [transaction, ...prev]);
     toast.success(
-      `Platform notified! Escrow payout of ${formatUsd(totalDisbursed)} to ${destination} has been initiated.`,
+      `Checkout submitted! ${formatUsd(amounts.netAmount)} is queued for disbursement to ${method}.`,
     );
+    setActiveTab('pending');
+  };
+
+  const handleDisputeSubmit = (job: PayoutJob, values: DisputeFormValues) => {
+    saveDispute({
+      id: `DSP-${Date.now()}`,
+      submittedAt: new Date().toISOString(),
+      invoiceTitle: job.jobTitle,
+      invoiceNo: job.reference,
+      serviceProvider: user?.name || 'Service Provider',
+      client: job.clientName,
+      startDate: job.startDate,
+      deadlineDate: job.deadline,
+      completionDate: job.completedDate || job.deadline,
+      jobPrice: job.price,
+      reason: values.reason,
+      status: 'Pending Review',
+    });
+    setDisputeJob(null);
+    toast.success('Dispute submitted. The admin team will review it shortly.');
   };
 
   const countForTab = (tab: FilterTab) => {
-    if (tab === 'all') return jobs.length;
-    if (tab === 'completed') return completedReadyJobs.length;
-    if (tab === 'in_progress') return inProgressJobs.length;
-    if (tab === 'requested') return requestedJobs.length;
-    return paidOutJobs.length;
+    switch (tab) {
+      case 'all':
+        return jobs.length;
+      case 'completed':
+        return completedJobs.length;
+      case 'in_progress':
+        return inProgressJobs.length;
+      case 'payout_requests':
+        return requestedJobs.length;
+      case 'pending':
+        return pendingJobs.length;
+      case 'successful':
+        return successfulJobs.length;
+      case 'history':
+        return transactions.length;
+    }
   };
 
   return (
@@ -125,95 +216,131 @@ export default function PayoutPage() {
           </div>
         </div>
 
-        {/* Escrow Explanation Banner */}
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-brand-navy-900/15 bg-brand-navy-900/[0.03] px-4 py-3 text-xs text-neutral-gray-dark">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-navy-900" />
           <p className="leading-relaxed">
             <span className="font-semibold text-neutral-black">How Escrow Payout Works:</span>{' '}
-            Client payments to service providers are securely held in escrow by AfriScience Hub while the job is being worked on. Once a job is marked <span className="font-semibold text-emerald-700">Completed</span>, use the action menu on that job and select <span className="font-semibold text-brand-red-600">Checkout</span> to notify the platform to release your funds.
+            Client payments to service providers are securely held in escrow by AfriScience Hub while the job
+            is being worked on. Once a job is marked <span className="font-semibold text-emerald-700">Completed</span>,
+            use the action menu on that job and select{' '}
+            <span className="font-semibold text-brand-red-600">Add to Payout Requests</span> to notify the
+            platform to release your funds. Use the{' '}
+            <span className="font-semibold text-brand-red-600">Checkout</span> button in the{' '}
+            <span className="font-semibold text-neutral-black">Payout Requests</span> menu to authorize the
+            platform to disburse your funds.
           </p>
         </div>
       </div>
 
-      {/* Summary Cards */}
-      <PayoutSummaryCards
-        readyTotal={availableEscrowTotal}
-        readyCount={completedReadyJobs.length}
-        inProgressTotal={inProgressEscrowTotal}
-        inProgressCount={inProgressJobs.length}
-        requestedTotal={processingEscrowTotal}
-        requestedCount={requestedJobs.length}
-        paidOutTotal={paidOutTotal}
-        paidOutCount={paidOutJobs.length}
-      />
-
-      {/* Jobs Table Card */}
-      <div className="overflow-hidden rounded-xl border border-neutral-gray-light bg-white shadow-sm">
-        {/* Tabs & Search */}
-        <div className="flex flex-col gap-3 border-b border-neutral-gray-light px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex overflow-x-auto">
-            {FILTER_TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              const count = countForTab(tab.id);
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer',
-                    active
-                      ? 'border-brand-red-600 text-brand-red-600'
-                      : 'border-transparent text-neutral-gray-medium hover:text-neutral-black',
-                  )}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={cn(
-                      'rounded-full px-2 py-0.5 text-[10px] font-bold',
-                      active
-                        ? 'bg-brand-red-50 text-brand-red-600'
-                        : 'bg-neutral-bg-light text-neutral-gray-dark',
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full py-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-gray-medium" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search job, client, or reference..."
-              className="w-full rounded-lg border border-neutral-gray-light bg-white py-2 pl-9 pr-3 text-xs text-neutral-black outline-none focus:border-brand-navy-900 focus:ring-2 focus:ring-brand-navy-900/20"
-            />
-          </div>
-        </div>
-
-        {/* Table */}
-        <PayoutJobsTable
-          visibleJobs={visibleJobs}
-          onViewDetail={setDetailJob}
-          onCheckoutSingle={(job) => handleOpenCheckout([job])}
+      {/* Infographic Stats */}
+      <div>
+        <PayoutSummaryCards
+          readyTotal={readyTotal}
+          readyCount={completedJobs.length}
+          inProgressTotal={inProgressTotal}
+          inProgressCount={inProgressJobs.length}
+          pendingTotal={pendingTotal}
+          pendingCount={pendingJobs.length}
+          totalPayouts={successfulTotal}
+          totalCount={successfulJobs.length}
         />
       </div>
 
-      <PayoutCheckoutModal
-        open={checkoutJobs.length > 0}
-        jobs={checkoutJobs}
-        onClose={() => setCheckoutJobs([])}
-        onConfirm={(destination) => handleConfirmCheckout(destination)}
-      />
+      {/* Search */}
+      <PayoutSearchBar value={search} onChange={setSearch} />
 
-      <PayoutJobDetailModal
-        job={detailJob}
-        onClose={() => setDetailJob(null)}
-        onCheckoutSingle={(job) => handleOpenCheckout([job])}
+      {/* Menus + Table */}
+      <div className="overflow-hidden rounded-xl border border-neutral-gray-light bg-white shadow-sm">
+        <div className="flex overflow-x-auto border-b border-neutral-gray-light px-2">
+          {FILTER_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  'flex cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-xs font-semibold transition-colors',
+                  active
+                    ? 'border-brand-red-600 text-brand-red-600'
+                    : 'border-transparent text-neutral-gray-medium hover:text-neutral-black',
+                )}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 text-[10px] font-bold',
+                    active
+                      ? 'bg-brand-red-50 text-brand-red-600'
+                      : 'bg-neutral-bg-light text-neutral-gray-dark',
+                  )}
+                >
+                  {countForTab(tab.id)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {(activeTab === 'all' || activeTab === 'completed' || activeTab === 'in_progress') && (
+          <PayoutJobsTable
+            visibleJobs={visibleJobs.filter((job) => {
+              if (activeTab === 'completed') return job.status === 'Completed';
+              if (activeTab === 'in_progress') return job.status === 'In Progress';
+              return true;
+            })}
+            handlers={handlers}
+          />
+        )}
+
+        {activeTab === 'payout_requests' && (
+          <PayoutRequestsPanel
+            jobs={visibleRequested}
+            onRemove={handlers.onRemoveFromRequest}
+            onCheckout={handleCheckout}
+          />
+        )}
+
+        {activeTab === 'pending' && (
+          <PayoutStatusPanel jobs={visiblePending} variant="pending" handlers={handlers} />
+        )}
+
+        {activeTab === 'successful' && (
+          <PayoutStatusPanel jobs={visibleSuccessful} variant="successful" handlers={handlers} />
+        )}
+
+        {activeTab === 'history' && (
+          <TransactionHistoryTable
+            transactions={visibleTransactions}
+            onViewDetails={setInvoiceTransaction}
+          />
+        )}
+      </div>
+
+      <PayoutJobDetailModal job={detailJob} onClose={() => setDetailJob(null)} />
+      <FailureNoticeModal job={failureJob} onClose={() => setFailureJob(null)} />
+      <DisputeFormModal
+        job={disputeJob}
+        serviceProvider={user?.name || 'Service Provider'}
+        onClose={() => setDisputeJob(null)}
+        onSubmit={handleDisputeSubmit}
+      />
+      <RequestReviewModal
+        job={reviewJob}
+        onClose={() => setReviewJob(null)}
+        onSubmit={(job) => {
+          toast.success(`Review request sent to ${job.clientName}.`);
+          setReviewJob(null);
+        }}
+      />
+      <PayoutInvoiceModal
+        transaction={invoiceTransaction}
+        jobs={
+          invoiceTransaction
+            ? jobs.filter((job) => invoiceTransaction.jobIds.includes(job.id))
+            : []
+        }
+        onClose={() => setInvoiceTransaction(null)}
       />
     </div>
   );

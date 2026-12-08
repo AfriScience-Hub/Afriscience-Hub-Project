@@ -32,9 +32,8 @@ export const ADMIN_ROUTES = {
 
   volunteers: '/admin/volunteers',
 
-  approvals: '/admin/approvals',
-  verificationCentre: '/admin/verification-centre',
   invoices: '/admin/invoices',
+  disputedTransactions: '/admin/disputed-transactions',
   notifications: '/admin/notifications',
   reportsAnalytics: '/admin/reports-analytics',
   systemSettings: '/admin/system-settings',

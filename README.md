@@ -127,8 +127,6 @@ Authentication uses short-lived access tokens with automatic refresh. A `401`/to
 | `/admin/categories/voting` | Live voting monitor |
 | `/admin/categories/awards` | Awards and fellowships |
 | `/admin/categories/impact-stories` | Impact stories |
-| `/admin/approvals` | Pending approvals queue |
-| `/admin/verification-centre` | Profile verification |
 | `/admin/invoices` | Invoice tracking |
 | `/admin/notifications` | System notifications |
 | `/admin/volunteers` | Volunteer applications |

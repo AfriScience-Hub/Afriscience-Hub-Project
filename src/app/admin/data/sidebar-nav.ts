@@ -2,8 +2,6 @@ import {
   LayoutDashboard,
   Users,
   Layers,
-  CheckCircle,
-  Shield,
   FileText,
   Bell,
   BarChart3,
@@ -22,6 +20,7 @@ import {
   Activity,
   Heart,
   Users2,
+  Scale,
 } from 'lucide-react';
 import { ADMIN_ROUTES } from './routes';
 
@@ -78,22 +77,16 @@ export const SIDEBAR_NAV: SidebarItem[] = [
     href: ADMIN_ROUTES.volunteers,
   },
   {
-    key: 'approvals',
-    label: 'Approvals',
-    icon: CheckCircle,
-    href: ADMIN_ROUTES.approvals,
-  },
-  {
-    key: 'verification-centre',
-    label: 'Verification Centre',
-    icon: Shield,
-    href: ADMIN_ROUTES.verificationCentre,
-  },
-  {
     key: 'invoices',
     label: 'Invoices',
     icon: FileText,
     href: ADMIN_ROUTES.invoices,
+  },
+  {
+    key: 'disputed-transactions',
+    label: 'Disputed Transactions',
+    icon: Scale,
+    href: ADMIN_ROUTES.disputedTransactions,
   },
   {
     key: 'notifications',

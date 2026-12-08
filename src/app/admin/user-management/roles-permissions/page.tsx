@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { Download, Plus, Search, Edit, ChevronLeft, ChevronRight, Crown, Shield, ShieldCheck, Eye, DollarSign, Headphones, Bell, HelpCircle, FileText, Settings, Users, Layers, CheckCircle, BarChart3 } from 'lucide-react';
+import { Download, Plus, Search, Edit, ChevronLeft, ChevronRight, Crown, Shield, ShieldCheck, Eye, DollarSign, Headphones, Bell, HelpCircle, FileText, Settings, Users, Layers, BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Role {
@@ -36,8 +36,6 @@ const MODULES: PermissionModule[] = [
   { name: 'Dashboard', description: 'View dashboard and analytics', icon: BarChart3, iconBg: 'bg-blue-100 text-blue-600', permissions: ['View Dashboard', 'Export Reports'] },
   { name: 'User Management', description: 'Manage users and admins', icon: Users, iconBg: 'bg-purple-100 text-purple-600', permissions: ['View Users', 'Create Users', 'Edit Users', 'Delete Users', 'Manage Roles'] },
   { name: 'Categories', description: 'Manage all categories', icon: Layers, iconBg: 'bg-green-100 text-green-600', permissions: ['View Categories', 'Add Content', 'Edit Content', 'Delete Content', 'View Category Dashboard'] },
-  { name: 'Approvals', description: 'Review and approve content', icon: CheckCircle, iconBg: 'bg-teal-100 text-teal-600', permissions: ['View Submissions', 'Approve Content', 'Reject Content', 'Request Changes'] },
-  { name: 'Verification Centre', description: 'Handle verification processes', icon: ShieldCheck, iconBg: 'bg-orange-100 text-orange-600', permissions: ['View Verifications', 'Verify Users', 'Reject Verifications'] },
   { name: 'Invoices', description: 'Manage invoices and payments', icon: DollarSign, iconBg: 'bg-yellow-100 text-yellow-600', permissions: ['View Invoices', 'Create Invoices', 'Edit Invoices', 'Mark as Paid', 'Refund Payments'] },
   { name: 'Reports & Analytics', description: 'View system reports', icon: BarChart3, iconBg: 'bg-indigo-100 text-indigo-600', permissions: ['View Analytics', 'Export Reports'] },
   { name: 'System Settings', description: 'Manage system configuration', icon: Settings, iconBg: 'bg-gray-100 text-gray-600', permissions: ['General Settings', 'Email Templates', 'Payment Settings', 'Manage Integrations'] },

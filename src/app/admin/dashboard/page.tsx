@@ -7,10 +7,7 @@ import {
   Building2,
   Trophy,
   TrendingUp,
-  AlertCircle,
-  Clock,
   Plus,
-  UserCheck,
   Send,
   Lightbulb,
   Award,
@@ -24,18 +21,15 @@ import {
 } from 'lucide-react';
 
 const alerts = [
-  { id: 1, text: '12 pending approvals older than 48 hours', icon: AlertCircle, color: 'bg-red-50 text-red-600 border-red-200' },
   { id: 2, text: '3 invoice disputes awaiting review', icon: FileText, color: 'bg-orange-50 text-orange-600 border-orange-200' },
   { id: 3, text: 'Competition "AI Africa 2026" closes in 2 days', icon: Trophy, color: 'bg-purple-50 text-purple-600 border-purple-200' },
   { id: 4, text: 'New donation received for Borehole Initiative', icon: DollarSign, color: 'bg-green-50 text-green-600 border-green-200' },
-  { id: 5, text: '5 new verification requests', icon: UserCheck, color: 'bg-blue-50 text-blue-600 border-blue-200' },
 ];
 
 const stats = [
   { label: 'Total Users', value: '18,542', change: '+12.5% this month', positive: true, icon: Users },
   { label: 'Active Users Today', value: '2,847', change: '+8.3% today', positive: true, icon: Activity },
   { label: 'Total Listings', value: '6,784', change: '+9.7% this month', positive: true, icon: FileText },
-  { label: 'Pending Approvals', value: '37', change: '5 from yesterday', positive: false, icon: Clock },
   { label: 'Total Donations', value: '₦12.4M', change: '+18.6% this month', positive: true, icon: DollarSign },
   { label: 'Active Competitions', value: '7', change: '2 ending soon', positive: true, icon: Trophy },
   { label: 'Votes Cast Today', value: '3,921', change: '+15.2% today', positive: true, icon: TrendingUp },
@@ -50,17 +44,6 @@ const quickActions = [
   { label: 'Create Award', icon: Award, href: '/admin/categories/awards' },
   { label: 'Publish Impact Story', icon: BookOpen, href: '/admin/categories/impact-stories/all' },
   { label: 'Send Announcement', icon: Send, href: '/admin/notifications' },
-  { label: 'Verify User', icon: UserCheck, href: '/admin/verification-centre' },
-];
-
-const pendingApprovals = [
-  { category: 'Scientists & Technologists', count: 14 },
-  { category: 'Educational Institutes', count: 6 },
-  { category: 'Afro Innovations', count: 9 },
-  { category: 'Special Centres', count: 5 },
-  { category: 'Competitions', count: 1 },
-  { category: 'Awards', count: 2 },
-  { category: 'Impact Stories', count: 4 },
 ];
 
 const recentActivity = [
@@ -69,14 +52,6 @@ const recentActivity = [
   { action: 'New donation of ₦250,000 received', time: '1 hour ago', type: 'success' },
   { action: 'Competition "AI Africa Challenge" launched', time: '2 hours ago', type: 'info' },
   { action: '14 new users registered today', time: '3 hours ago', type: 'info' },
-];
-
-const verificationQueue = [
-  { category: 'Scientists & Technologists', pending: 8 },
-  { category: 'Educational Institutes', pending: 5 },
-  { category: 'Innovation Owners', pending: 6 },
-  { category: 'Organizations', pending: 4 },
-  { category: 'Volunteers', pending: 3 },
 ];
 
 export default function AdminDashboardPage() {
@@ -120,7 +95,7 @@ export default function AdminDashboardPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="rounded-xl border border-neutral-gray-light bg-white p-5 shadow-sm">
           <h3 className="text-sm font-semibold text-neutral-black mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2">
@@ -133,23 +108,6 @@ export default function AdminDashboardPage() {
                 <action.icon className="h-5 w-5 text-brand-red-600" />
                 <span className="text-[11px] font-medium text-neutral-gray-dark">{action.label}</span>
               </Link>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-neutral-gray-light bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-neutral-black">Pending Approvals</h3>
-            <Link href="/admin/approvals" className="text-xs text-brand-red-600 hover:text-brand-red-700 font-medium">
-              View all →
-            </Link>
-          </div>
-          <div className="space-y-2">
-            {pendingApprovals.map((item) => (
-              <div key={item.category} className="flex items-center justify-between py-1.5">
-                <span className="text-xs text-neutral-gray-dark">{item.category}</span>
-                <span className="text-xs font-bold text-brand-red-600 bg-brand-red-50 px-2 py-0.5 rounded-full">{item.count}</span>
-              </div>
             ))}
           </div>
         </div>
@@ -169,23 +127,6 @@ export default function AdminDashboardPage() {
                   <p className="text-xs text-neutral-black">{item.action}</p>
                   <p className="text-[10px] text-neutral-gray-medium">{item.time}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-neutral-gray-light bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-neutral-black">Verification Queue</h3>
-            <Link href="/admin/verification-centre" className="text-xs text-brand-red-600 hover:text-brand-red-700 font-medium">
-              View queue →
-            </Link>
-          </div>
-          <div className="space-y-2">
-            {verificationQueue.map((item) => (
-              <div key={item.category} className="flex items-center justify-between py-1.5">
-                <span className="text-xs text-neutral-gray-dark">{item.category}</span>
-                <span className="text-xs font-medium text-orange-600">{item.pending} pending</span>
               </div>
             ))}
           </div>
