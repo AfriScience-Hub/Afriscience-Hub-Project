@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Eye, X } from 'lucide-react';
 import { normalizeFileSrc } from '@/lib/files';
@@ -14,15 +14,25 @@ function extOf(...values: Array<string | undefined | null>) {
   return '';
 }
 
-export function DocumentModal({ isOpen, onClose, title, url }: {
+/** Maps a picked file's MIME type to a previewable extension. */
+function extFromMime(mime?: string) {
+  if (!mime) return '';
+  if (mime === 'application/pdf') return 'pdf';
+  if (mime.startsWith('image/')) return mime.replace('image/', '').replace('jpeg', 'jpg');
+  return '';
+}
+
+export function DocumentModal({ isOpen, onClose, title, url, fileName }: {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   url: string;
+  /** Original file name, used to detect the type of a local blob: URL. */
+  fileName?: string;
 }) {
   if (!isOpen || !url) return null;
-  const ext = extOf(url, title);
-  const isImage = /^(jpg|jpeg|png|gif|webp)$/.test(ext);
+  const ext = extOf(fileName, url, title);
+  const isImage = /^(jpg|jpeg|png|gif|webp|bmp|svg)$/.test(ext);
   const isPdf = ext === 'pdf';
 
   return (
@@ -79,9 +89,20 @@ export function FilePreview({
   localPreviewUrl?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [localUrl, setLocalUrl] = useState('');
+
+  // Create (and revoke) an object URL for a file picked this session so it can
+  // be previewed before the profile is saved.
+  useEffect(() => {
+    if (!localFile) { setLocalUrl(''); return; }
+    const url = URL.createObjectURL(localFile);
+    setLocalUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [localFile]);
+
   const resolved = normalizeFileSrc(src);
-  // If there's a local file picked this session, use its data: URL for immediate preview
-  const previewUrl = localPreviewUrl || (localFile && URL.createObjectURL(localFile)) || resolved;
+  const previewUrl = localPreviewUrl || localUrl || resolved;
+  const extHint = localFile?.name || extFromMime(localFile?.type);
 
   return (
     <div>
@@ -96,7 +117,13 @@ export function FilePreview({
             <Eye className="h-4 w-4 shrink-0" />
             View file
           </button>
-          <DocumentModal isOpen={open} onClose={() => setOpen(false)} title={title} url={previewUrl} />
+          <DocumentModal
+            isOpen={open}
+            onClose={() => setOpen(false)}
+            title={title}
+            url={previewUrl}
+            fileName={extHint}
+          />
         </>
       ) : src ? (
         <p className="text-sm font-medium text-neutral-black">Uploaded</p>

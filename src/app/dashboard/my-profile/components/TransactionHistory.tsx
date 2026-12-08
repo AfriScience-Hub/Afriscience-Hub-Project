@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Clock, Inbox, Coins } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchWalletHistory, type WalletTransaction } from '@/store/walletSlice';
-import { formatAshCoins, formatISOString, statusTone } from '../walletUtils';
+import { formatAshCoins, formatISOString, sentenceCaseStatus, statusTone } from '../walletUtils';
 import { TransactionDetailModal } from './TransactionDetailModal';
 
 export const GENERAL_TRANSACTIONS = [
@@ -206,7 +206,7 @@ export function TransactionHistory({ filter }: TransactionHistoryProps) {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className={`inline-flex px-2 py-1 rounded text-xs font-medium ${statusTone(status)}`}>
-                          {status}
+                          {sentenceCaseStatus(status)}
                         </span>
                       </td>
                     </tr>

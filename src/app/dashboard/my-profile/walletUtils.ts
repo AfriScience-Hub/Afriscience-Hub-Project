@@ -86,6 +86,14 @@ export function shortReference(ref: string): string {
   return clean.length <= 12 ? clean : `#${clean.slice(0, 10)}\u2026`;
 }
 
+/** Turns an ALL_CAPS status into Sentence Case (e.g. COMPLETED → Completed). */
+export function sentenceCaseStatus(status?: string | null): string {
+  const value = (status || '').trim();
+  if (!value) return '\u2014';
+  const lower = value.toLowerCase().replace(/_/g, ' ');
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 export function statusTone(status: string): string {
   switch ((status || '').toUpperCase()) {
     case 'COMPLETED':

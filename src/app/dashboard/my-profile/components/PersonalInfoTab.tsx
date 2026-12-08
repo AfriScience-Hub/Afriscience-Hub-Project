@@ -297,7 +297,8 @@ function PersonalForm(props: PersonalInfoTabProps) {
         </div>
         <div className="mt-4">
           <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Website <span className="text-neutral-gray-medium">(Optional)</span></label>
-          <input type="text" value={props.website} onChange={e => props.onWebsiteChange(e.target.value)} placeholder="e.g. www.facebook.com/user or facebook.com/user" className={inputClass} />
+          <input type="text" value={props.website} onChange={e => props.onWebsiteChange(e.target.value)} placeholder="https://example.com" className={inputClass} />
+          <p className="text-xs text-neutral-gray-medium mt-1">Include the full address, starting with https:// (for example https://example.com).</p>
         </div>
       </div>
     </div>

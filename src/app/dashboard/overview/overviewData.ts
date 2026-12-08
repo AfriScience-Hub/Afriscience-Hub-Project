@@ -1,4 +1,4 @@
-import { Briefcase, GraduationCap, Award, FileText, Globe, Eye, MessageCircle, CalendarCheck, Wallet } from 'lucide-react';
+import { Briefcase, GraduationCap, Award, FileText, Globe, Eye, MessageCircle, CalendarCheck, Heart, Star, Share2, HandHeart, Trophy, DollarSign, ShieldCheck, Users, ListChecks } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ProfileState, PersonalInfo, CompletionSection } from '@/store/profileSlice';
 import type { WalletInfo } from '@/store/walletSlice';
@@ -29,59 +29,77 @@ function asPersonal(profile: ProfileState): PersonalInfo | null {
   return profile.personal && typeof profile.personal === 'object' && !Array.isArray(profile.personal) ? profile.personal : null;
 }
 
-const SECTION_LABELS: Record<string, string> = {
-  profile: 'Personal Information',
-  education: 'Education',
-  certificates: 'Certifications',
-  experiences: 'Experience',
-  skills: 'Skills',
-  languages: 'Languages',
-  portfolio: 'Portfolio',
-};
+/** The five summary groups shown under Profile Completion. */
+const COMPLETION_GROUPS: Array<{ label: string; keys: string[]; optional?: string[] }> = [
+  { label: 'Personal Information', keys: ['profile'] },
+  { label: 'Education & Certifications', keys: ['education', 'certificates'], optional: ['certificates'] },
+  { label: 'Experience & Skills', keys: ['experiences', 'skills', 'languages', 'portfolio'], optional: ['portfolio'] },
+  { label: 'Wallet', keys: ['wallet'] },
+  { label: 'System & Security', keys: ['security'] },
+];
 
-const SECTION_ORDER = ['profile', 'education', 'certificates', 'experiences', 'skills', 'languages', 'portfolio'];
-
-function checksFromApi(
+/**
+ * Evaluates one completion group from the API sections. Returns null when the
+ * API has no data for any of the group's sections, so the caller can fall back.
+ */
+function groupFromApi(
+  keys: string[],
+  optional: string[],
   sections: Record<string, CompletionSection>,
   allDone: boolean,
-): CompletionCheck[] {
-  const optionalSections = new Set(['certificates', 'experiences', 'portfolio']);
-  const keys = [
-    ...SECTION_ORDER.filter(k => k in sections),
-    ...Object.keys(sections).filter(k => !SECTION_ORDER.includes(k)),
-  ];
-  return keys.map(key => ({
-    label: SECTION_LABELS[key] || key.replace(/^\w/, c => c.toUpperCase()),
-    done: optionalSections.has(key)
-      ? (sections[key]?.records ?? 0) > 0
-      : allDone || !!sections[key]?.completed,
-  }));
+): boolean | null {
+  const optionalSet = new Set(optional);
+  let found = false;
+  for (const key of keys) {
+    const section = sections[key];
+    if (!section) continue;
+    found = true;
+    const done = optionalSet.has(key)
+      ? (section.records ?? 0) > 0 || !!section.completed
+      : allDone || !!section.completed;
+    if (!done) return false;
+  }
+  return found ? true : null;
 }
 
 export function buildSectionChecks(profile: ProfileState, wallet: WalletInfo | null = null): CompletionCheck[] {
   const allDone = profile.completionCompleted || profile.completion >= 100;
-  if (profile.completionSections && Object.keys(profile.completionSections).length > 0) {
-    return checksFromApi(profile.completionSections, allDone);
-  }
-
   const p = asPersonal(profile);
   const nameSet = has(p?.fullName) || (has(p?.firstname) && has(p?.surname));
-  const fallback = [
-    { label: 'Personal Information', done: !!p && nameSet },
-    { label: 'Contact Information', done: !!p && has(p.phone) && has(p.address) && has(p.city) && has(p.state) && has(p.country) },
-    { label: 'Education & Certifications', done: profile.education.length > 0 || profile.certs.length > 0 },
-    { label: 'Experience & Skills', done: profile.experience.length > 0 || profile.skills.length > 0 },
-    { label: 'Wallet', done: !!wallet },
-  ];
-  return allDone ? fallback.map(c => ({ ...c, done: true })) : fallback;
+  const sections = profile.completionSections && Object.keys(profile.completionSections).length > 0
+    ? profile.completionSections
+    : null;
+
+  const fallbacks: Record<string, boolean> = {
+    'Personal Information': !!p && nameSet,
+    'Education & Certifications': profile.education.length > 0 || profile.certs.length > 0,
+    'Experience & Skills': profile.experience.length > 0 || profile.skills.length > 0,
+    'Wallet': !!wallet,
+    'System & Security': !!p,
+  };
+
+  return COMPLETION_GROUPS.map((group) => {
+    const fromApi = sections ? groupFromApi(group.keys, group.optional ?? [], sections, allDone) : null;
+    const done = fromApi === null ? fallbacks[group.label] : fromApi;
+    return { label: group.label, done: allDone ? true : done };
+  });
 }
 
 export const STATS_CARDS: ActivityStatCard[] = [
-  { label: 'Total Listings', value: '0', change: '0', icon: Eye, color: 'bg-blue-50 border-blue-100' },
-  { label: 'Active Services', value: '0', change: '0', icon: Briefcase, color: 'bg-green-50 border-green-100' },
-  { label: 'Profile Views', value: '0', change: '0', icon: Eye, color: 'bg-purple-50 border-purple-100' },
-  { label: 'Total Inquiries', value: '0', change: '0', icon: MessageCircle, color: 'bg-amber-50 border-amber-100' },
+  { label: 'Total Listings', value: '0', change: '0', icon: ListChecks, color: 'bg-blue-50 border-blue-100' },
+  { label: 'Verified Listings', value: '0', change: '0', icon: ShieldCheck, color: 'bg-emerald-50 border-emerald-100' },
+  { label: 'Suspended Listings', value: '0', change: '0', icon: Eye, color: 'bg-red-50 border-red-100' },
   { label: 'Completed Bookings', value: '0', change: '0', icon: CalendarCheck, color: 'bg-teal-50 border-teal-100' },
+  { label: 'Payout (USD)', value: '$0.00', change: '0', icon: DollarSign, color: 'bg-green-50 border-green-100' },
+  { label: 'Average Rating', value: '0.0', change: '0', icon: Star, color: 'bg-amber-50 border-amber-100' },
+  { label: 'Reviews', value: '0', change: '0', icon: MessageCircle, color: 'bg-purple-50 border-purple-100' },
+  { label: 'Views', value: '0', change: '0', icon: Eye, color: 'bg-sky-50 border-sky-100' },
+  { label: 'Likes', value: '0', change: '0', icon: Heart, color: 'bg-pink-50 border-pink-100' },
+  { label: 'Shares', value: '0', change: '0', icon: Share2, color: 'bg-indigo-50 border-indigo-100' },
+  { label: 'Sponsorship (Years)', value: '0', change: '0', icon: Briefcase, color: 'bg-cyan-50 border-cyan-100' },
+  { label: 'Awards Received', value: '0', change: '0', icon: Trophy, color: 'bg-yellow-50 border-yellow-100' },
+  { label: 'Donations (USD)', value: '$0.00', change: '0', icon: HandHeart, color: 'bg-rose-50 border-rose-100' },
+  { label: 'Volunteer Roles', value: '0', change: '0', icon: Users, color: 'bg-lime-50 border-lime-100' },
 ];
 
 function toEpoch(input?: string | number | null): number {
@@ -127,6 +145,5 @@ export function buildRecentActivities(profile: ProfileState): RecentActivityItem
 
   return staged
     .sort((a, b) => b.sortKey - a.sortKey)
-    .slice(0, 6)
     .map((item, index) => ({ ...item, id: index + 1 }));
 }

@@ -46,7 +46,9 @@ export default function Overview() {
     <div className="space-y-6">
       <WelcomeCard firstName={firstName} />
       <ProfileCompletionCard completion={completion} />
-      <QuickStatsGrid cards={STATS_CARDS} />
+      <div className="space-y-3">
+        <QuickStatsGrid cards={STATS_CARDS} />
+      </div>
       <ListingStatusCards cards={LISTING_STATUS_CARDS} />
       <RecentActivity activities={buildRecentActivities(profile)} />
     </div>

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { X, Loader2, ExternalLink, CheckCircle2, Wallet } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { topUpWallet, fetchWalletBalance, fetchWalletHistory } from '@/store/walletSlice';
+import { clearTopup, topUpWallet, fetchWalletBalance, fetchWalletHistory } from '@/store/walletSlice';
 import { formatMinor, WALLET_MODAL_OVERLAY } from '../walletUtils';
 
 interface AshWalletTopupModalProps {
@@ -12,13 +12,22 @@ interface AshWalletTopupModalProps {
   onClose: () => void;
 }
 
+/** Payment gateway processing fee, currently fixed at 1.5%. */
+const PROCESSING_FEE_RATE = 1.5;
+
 export function AshWalletTopupModal({ open, currency, onClose }: AshWalletTopupModalProps) {
   const dispatch = useAppDispatch();
-  const { topup, topupLoading, topupError } = useAppSelector((s) => s.wallet);
+  const { topup, topupLoading } = useAppSelector((s) => s.wallet);
   const [amount, setAmount] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!open) return null;
+
+  // Fees are always derived from the amount the user asked to top up:
+  // (1.5 / 100) × amount.
+  const topupAmount = Number(topup?.amount) || 0;
+  const processingFee = (PROCESSING_FEE_RATE / 100) * topupAmount;
+  const totalCharge = topupAmount + processingFee;
 
   const handleSubmit = async () => {
     const n = Number(amount);
@@ -43,12 +52,15 @@ export function AshWalletTopupModal({ open, currency, onClose }: AshWalletTopupM
     dispatch(fetchWalletHistory({ page: 1 }));
     setAmount('');
     setErrorMsg('');
+    dispatch(clearTopup());
     onClose();
   };
 
   const handleCancel = () => {
+    // Discard the generated payment link so reopening starts a fresh top-up.
     setAmount('');
     setErrorMsg('');
+    dispatch(clearTopup());
     onClose();
   };
 
@@ -85,15 +97,15 @@ export function AshWalletTopupModal({ open, currency, onClose }: AshWalletTopupM
             <div className="rounded-lg border border-neutral-gray-light bg-neutral-bg-light p-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-neutral-gray-medium">Amount</span>
-                <span className="font-medium text-neutral-black">{formatMinor(Number(topup.amount) || 0, currency)}</span>
+                <span className="font-medium text-neutral-black">{formatMinor(topupAmount, currency)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-neutral-gray-medium">Processing Fee (1.5%)</span>
-                <span className="font-medium text-neutral-black">{formatMinor(topup.processingFee, currency)}</span>
+                <span className="font-medium text-neutral-black">{formatMinor(processingFee, currency)}</span>
               </div>
               <div className="flex justify-between border-t border-neutral-gray-light pt-2">
                 <span className="font-medium text-neutral-gray-dark">Total Charge</span>
-                <span className="font-semibold text-neutral-black">{formatMinor(topup.totalAmount, currency)}</span>
+                <span className="font-semibold text-neutral-black">{formatMinor(totalCharge, currency)}</span>
               </div>
               {topup.accessCode && (
                 <div className="flex justify-between">

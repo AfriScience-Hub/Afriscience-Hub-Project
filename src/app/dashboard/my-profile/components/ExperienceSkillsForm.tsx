@@ -10,6 +10,7 @@ interface PastJob {
   industry: string;
   country: string;
   startDate: string;
+  endDate: string;
   roleDescription: string;
 }
 
@@ -156,6 +157,10 @@ export function ExperienceForm(props: ExperienceSkillsTabProps) {
                 <label className="block text-xs font-medium text-neutral-gray-dark mb-1">Start Date <span className="text-red-600">*</span></label>
                 <input type="date" value={job.startDate} onChange={e => props.onPastJobChange(job.id, 'startDate', e.target.value)} className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" required />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-neutral-gray-dark mb-1">End Date</label>
+                <input type="date" value={job.endDate} onChange={e => props.onPastJobChange(job.id, 'endDate', e.target.value)} className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
+              </div>
               <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-xs font-medium text-neutral-gray-dark mb-1">Role Description</label>
                 <input type="text" value={job.roleDescription} onChange={e => props.onPastJobChange(job.id, 'roleDescription', e.target.value)} className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
@@ -232,8 +237,7 @@ export function ExperienceForm(props: ExperienceSkillsTabProps) {
 
         {props.portfolioLinks.map((link) => (
           <div key={link.id} className="flex items-center gap-3 mb-2">
-            <input type="text" value={link.label} onChange={e => props.onPortfolioLinkChange(link.id, 'label', e.target.value)} placeholder="Label (e.g., GitHub)" className="w-40 px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
-            <input type="url" value={link.url} onChange={e => props.onPortfolioLinkChange(link.id, 'url', e.target.value)} placeholder="https://..." className="flex-1 px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
+            <input type="text" value={link.url} onChange={e => props.onPortfolioLinkChange(link.id, 'url', e.target.value)} placeholder="Portfolio link (e.g. github.com/username)" className="flex-1 px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
             <button type="button" onClick={() => props.onRemovePortfolioLink(link.id)} className="text-red-500 hover:text-red-700 cursor-pointer transition-colors">
               <Trash2 className="h-4 w-4" />
             </button>

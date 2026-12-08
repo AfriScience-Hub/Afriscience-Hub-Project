@@ -10,6 +10,7 @@ interface PastJob {
   industry: string;
   country: string;
   startDate: string;
+  endDate: string;
   roleDescription: string;
 }
 
@@ -85,6 +86,7 @@ function ExperienceDisplay(props: ExperienceSkillsTabProps) {
                   <Field label="Industry" value={job.industry} />
                   <Field label="Country" value={job.country} />
                   <Field label="Start Date" value={job.startDate} />
+                  <Field label="End Date" value={job.endDate} />
                   <Field label="Role Description" value={job.roleDescription} />
                 </div>
               </div>
@@ -125,7 +127,6 @@ function ExperienceDisplay(props: ExperienceSkillsTabProps) {
               const href = link.url.startsWith('http') ? link.url : `https://${link.url}`;
               return (
                 <div key={link.id} className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-neutral-black">{link.label || 'Link'}:</span>
                   <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline truncate">{link.url}</a>
                 </div>
               );

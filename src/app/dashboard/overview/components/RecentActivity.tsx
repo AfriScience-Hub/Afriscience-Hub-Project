@@ -1,20 +1,36 @@
 'use client';
 
-import { Clock, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, ChevronRight, ChevronDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface RecentActivityProps {
   activities: { id: number; icon: LucideIcon; text: string; time: string }[];
 }
 
+const PREVIEW_COUNT = 6;
+
 export function RecentActivity({ activities }: RecentActivityProps) {
+  const [expanded, setExpanded] = useState(false);
+  const hasMore = activities.length > PREVIEW_COUNT;
+  const shown = expanded ? activities : activities.slice(0, PREVIEW_COUNT);
+
   return (
     <div className="rounded-xl border border-neutral-gray-light bg-white shadow-sm">
       <div className="flex items-center justify-between p-5 border-b border-neutral-gray-light">
         <h2 className="font-bold text-neutral-black flex items-center gap-2">
           <Clock className="h-5 w-5 text-brand-red-600" /> Recent Activity
         </h2>
-        <button className="text-xs text-brand-red-600 hover:underline font-medium">View All</button>
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setExpanded(value => !value)}
+            className="inline-flex items-center gap-1 text-xs text-brand-red-600 hover:underline font-medium cursor-pointer"
+          >
+            {expanded ? 'Show Less' : 'View All'}
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+          </button>
+        )}
       </div>
       {activities.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-14 text-center px-5">
@@ -28,7 +44,7 @@ export function RecentActivity({ activities }: RecentActivityProps) {
         </div>
       ) : (
         <div className="divide-y divide-neutral-gray-light">
-          {activities.map(activity => (
+          {shown.map(activity => (
             <div key={activity.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-neutral-bg-light transition-colors">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-bg-light flex-shrink-0">
                 <activity.icon className="h-4 w-4 text-brand-navy-900" />

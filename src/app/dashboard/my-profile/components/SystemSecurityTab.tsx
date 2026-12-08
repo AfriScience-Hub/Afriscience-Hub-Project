@@ -1,63 +1,29 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import {
-  Eye, EyeOff, Activity, Smartphone,
-  Monitor, RefreshCw, ChevronLeft, ChevronRight,
-  Globe, Tablet
-} from 'lucide-react';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchSessions, UserSession } from '@/store/authSlice';
-import { Button } from '@/app/components/ui/Button';
+import { useMemo, useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, Save, Loader2 } from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
+import { api } from '@/lib/api';
+import { friendlyErrorMessage } from '@/lib/errors';
+import { ActiveSessionsSection } from './ActiveSessionsSection';
 import { toast } from 'sonner';
 
-function parseUserAgent(ua?: string): { browser: string; os: string; device: string } {
-  if (!ua) return { browser: 'Unknown', os: 'Unknown', device: 'Unknown' };
+const SECURITY_PREFS_KEY = 'afrisciencehub_security_question';
 
-  let browser = 'Unknown';
-  if (ua.includes('Edg/')) browser = 'Edge';
-  else if (ua.includes('Chrome/')) browser = 'Chrome';
-  else if (ua.includes('Firefox/')) browser = 'Firefox';
-  else if (ua.includes('Safari/')) browser = 'Safari';
-  else if (ua.includes('Opera') || ua.includes('OPR/')) browser = 'Opera';
-
-  let os = 'Unknown';
-  if (ua.includes('Windows NT 10')) os = 'Windows 10';
-  else if (ua.includes('Windows NT 11') || ua.includes('Windows NT 10.0')) os = 'Windows 11';
-  else if (ua.includes('Windows')) os = 'Windows';
-  else if (ua.includes('Android')) os = 'Android';
-  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
-  else if (ua.includes('Mac OS X')) os = 'macOS';
-  else if (ua.includes('Linux')) os = 'Linux';
-
-  let device = 'Desktop';
-  if (ua.includes('Mobile') || ua.includes('Android')) device = 'Mobile';
-  else if (ua.includes('iPad') || ua.includes('Tablet')) device = 'Tablet';
-
-  return { browser, os, device };
+function formatDate(value?: string | null, withTime = false): string {
+  if (!value) return '\u2014';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '\u2014';
+  return d.toLocaleDateString('en-US', withTime
+    ? { month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }
+    : { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-function DeviceIcon({ ua, className }: { ua?: string; className?: string }) {
-  const { device } = parseUserAgent(ua);
-  const cls = className || 'h-5 w-5';
-  if (device === 'Mobile') return <Smartphone className={cls} />;
-  if (device === 'Tablet') return <Tablet className={cls} />;
-  return <Monitor className={cls} />;
-}
-
-function formatRelativeTime(dateStr?: string | null): string {
-  if (!dateStr) return 'Unknown';
-  const d = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return `${diffDay}d ago`;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+/** Turns an enum-like role into readable text (e.g. SUPER_ADMIN → Super admin). */
+function roleLabel(role?: string | null): string {
+  if (!role) return '\u2014';
+  const text = role.toLowerCase().replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 interface SystemSecurityTabProps {
@@ -77,202 +43,141 @@ interface SystemSecurityTabProps {
 }
 
 export function SystemSecurityTab(props: SystemSecurityTabProps) {
-  const dispatch = useAppDispatch();
-  const { sessions, sessionsPagination, sessionsLoading, sessionsError, user } = useAppSelector(s => s.auth);
-  const [page, setPage] = useState(1);
+  const { sessions, user } = useAppSelector(s => s.auth);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    dispatch(fetchSessions({ page, limit: 5 }) as any);
-  }, [dispatch, page]);
+  // The most recent session is the latest successful login.
+  const lastLogin = useMemo(() => {
+    const times = sessions
+      .map(s => new Date(s.createdAt || s.lastActive || '').getTime())
+      .filter(t => Number.isFinite(t) && t > 0);
+    if (times.length > 0) return new Date(Math.max(...times)).toISOString();
+    return user?.updatedAt || null;
+  }, [sessions, user?.updatedAt]);
 
-  const handleRefresh = () => {
-    dispatch(fetchSessions({ page, limit: 5 }) as any).then((res: any) => {
-      if (fetchSessions.rejected.match(res)) toast.error(res.payload as string);
-    });
+  const handleSave = async () => {
+    if (!!props.oldPassword !== !!props.newPassword) {
+      toast.error('Enter both your current password and a new password.');
+      return;
+    }
+    if (props.newPassword && props.newPassword.length < 8) {
+      toast.error('Your new password must be at least 8 characters long.');
+      return;
+    }
+    if (!props.newPassword && !props.securityAnswer.trim()) {
+      toast.error('Enter a new password or a security answer to save.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (props.oldPassword && props.newPassword) {
+        await api.post('/auth/change-password', {
+          oldPassword: props.oldPassword,
+          newPassword: props.newPassword,
+        });
+      }
+      if (props.securityAnswer.trim()) {
+        localStorage.setItem(SECURITY_PREFS_KEY, JSON.stringify({
+          question: props.securityQuestion,
+          answer: props.securityAnswer.trim(),
+        }));
+      }
+      toast.success(props.newPassword
+        ? 'Password and security settings updated.'
+        : 'Security settings updated.');
+      props.onOldPasswordChange('');
+      props.onNewPasswordChange('');
+      props.onSecurityAnswerChange('');
+    } catch (error) {
+      toast.error(friendlyErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const currentSessionId = useMemo(() => {
-    if (sessions.length === 0) return null;
-    const valid = sessions.filter(s => !s.revokedAt && new Date(s.expiresAt || 0) > new Date());
-    if (valid.length === 0) return sessions[0]?.id;
-    const sorted = [...valid].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-    return sorted[0]?.id;
-  }, [sessions]);
 
   return (
     <div className="space-y-6">
       <h3 className="text-lg font-bold text-neutral-black">System-Generated Information</h3>
 
-      <div className="rounded-lg bg-neutral-bg-light border border-neutral-gray-light p-6 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="rounded-lg bg-neutral-bg-light border border-neutral-gray-light p-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <p className="text-xs text-neutral-gray-medium mb-1">Role</p>
+            <p className="text-sm font-medium text-neutral-black">{roleLabel(user?.role)}</p>
+          </div>
           <div>
             <p className="text-xs text-neutral-gray-medium mb-1">Account Creation Date</p>
-            <p className="text-sm font-medium text-neutral-black">
-              {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—'}
-            </p>
+            <p className="text-sm font-medium text-neutral-black">{formatDate(user?.createdAt)}</p>
           </div>
           <div>
-            <p className="text-xs text-neutral-gray-medium mb-1">Last Login</p>
-            <p className="text-sm font-medium text-neutral-black">
-              {user?.updatedAt ? new Date(user.updatedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
-            </p>
+            <p className="text-xs text-neutral-gray-medium mb-1">Last Login Date</p>
+            <p className="text-sm font-medium text-neutral-black">{formatDate(lastLogin, true)}</p>
           </div>
         </div>
       </div>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between pt-2">
-          <h3 className="text-lg font-bold text-neutral-black">Active Sessions</h3>
-          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={sessionsLoading} className="h-8">
-            <RefreshCw className={`h-4 w-4 mr-1 ${sessionsLoading ? 'animate-spin' : ''}`} /> Refresh
-          </Button>
-        </div>
-        <p className="text-xs text-neutral-gray-medium">View and manage your active sessions across different devices. Revoke any session you don&apos;t recognize.</p>
+      <ActiveSessionsSection />
 
-        <div className="rounded-lg border border-neutral-gray-light overflow-hidden">
-          {sessionsLoading ? (
-            <div className="p-8 text-center text-sm text-neutral-gray-medium">Loading sessions...</div>
-          ) : sessionsError ? (
-            <div className="p-8 text-center">
-              <p className="text-sm text-red-600">{sessionsError}</p>
-              <Button variant="outline" size="sm" onClick={handleRefresh} className="mt-3">Retry</Button>
-            </div>
-          ) : sessions.length === 0 ? (
-            <div className="p-8 text-center">
-              <Smartphone className="h-8 w-8 mx-auto text-neutral-gray-light mb-2" />
-              <p className="text-sm font-medium text-neutral-black">No active sessions</p>
-              <p className="text-xs text-neutral-gray-medium">Sessions will appear here when you log in from a new device.</p>
-            </div>
-          ) : (
-            <>
-              <div className="divide-y divide-neutral-gray-light">
-                {sessions.map((sess) => {
-                  const isCurrent = sess.id === currentSessionId;
-                  const isRevoked = !!sess.revokedAt;
-                  const isExpired = sess.expiresAt ? new Date(sess.expiresAt) < new Date() : false;
-                  const { browser, os, device } = parseUserAgent(sess.userAgent);
-                  const meta = [os, sess.ipAddress, device].filter(Boolean).join(' \u2022 ');
-
-                  return (
-                    <div key={sess.id} className="p-4 flex items-start gap-3 hover:bg-neutral-bg-light transition-colors">
-                      <div className={`h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isCurrent ? 'bg-green-100 text-green-700' : isRevoked || isExpired ? 'bg-red-50 text-red-400' : 'bg-slate-100 text-slate-600'}`}>
-                        <DeviceIcon ua={sess.userAgent} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-medium text-neutral-black truncate">
-                            {sess.deviceName || `${browser} on ${os}`}
-                          </p>
-                          {isCurrent && <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-[10px] font-bold">Current</span>}
-                          {isRevoked && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-600 text-[10px] font-bold">Revoked</span>}
-                          {isExpired && !isRevoked && <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-600 text-[10px] font-bold">Expired</span>}
-                        </div>
-                        <p className="text-xs text-neutral-gray-medium truncate mt-0.5">{meta || sess.ipAddress || 'Unknown'}</p>
-                        <p className="text-xs text-neutral-gray-medium mt-0.5">
-                          {sess.createdAt ? `Logged in ${formatRelativeTime(sess.createdAt)}` : 'Unknown'}
-                          {sess.expiresAt && ` \u2022 Expires ${new Date(sess.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              {sessionsPagination && sessionsPagination.totalPages > 1 && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-neutral-gray-light bg-neutral-bg-light">
-                  <p className="text-xs text-neutral-gray-medium">
-                    Page {sessionsPagination.page} of {sessionsPagination.totalPages} ({sessionsPagination.totalItems} sessions)
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline" size="sm" className="h-8"
-                      disabled={!sessionsPagination.hasPrevious || sessionsLoading}
-                      onClick={() => setPage(p => Math.max(1, p - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    {Array.from({ length: sessionsPagination.totalPages }, (_, i) => i + 1).map(p => (
-                      <Button
-                        key={p}
-                        variant={p === page ? 'default' : 'outline'}
-                        size="sm"
-                        className={`h-8 w-8 p-0 ${p === page ? 'bg-[#453DD8] text-white' : ''}`}
-                        onClick={() => setPage(p)}
-                        disabled={sessionsLoading}
-                      >
-                        {p}
-                      </Button>
-                    ))}
-                    <Button
-                      variant="outline" size="sm" className="h-8"
-                      disabled={!sessionsPagination.hasNext || sessionsLoading}
-                      onClick={() => setPage(p => p + 1)}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      <h3 className="text-lg font-bold text-neutral-black pt-4">Recent Activity Log</h3>
-      <div className="rounded-lg border border-neutral-gray-light overflow-hidden">
-        <div className="divide-y divide-neutral-gray-light">
-          {[
-            { action: 'Profile updated', time: 'April 8, 2026 at 10:45 AM', location: 'Lagos, Nigeria' },
-            { action: 'Logged in', time: 'April 8, 2026 at 10:30 AM', location: 'Lagos, Nigeria' },
-            { action: 'New innovation listed', time: 'April 7, 2026 at 3:20 PM', location: 'Lagos, Nigeria' },
-            { action: 'Profile viewed by Dr. Wanjiku', time: 'April 6, 2026 at 11:15 AM', location: 'N/A' },
-            { action: 'Password changed', time: 'April 5, 2026 at 9:00 AM', location: 'Lagos, Nigeria' },
-          ].map((log, idx) => (
-            <div key={idx} className="p-4 hover:bg-neutral-bg-light transition-colors flex items-center gap-3">
-              <Activity className="h-4 w-4 text-neutral-gray-medium flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm font-medium text-neutral-black">{log.action}</p>
-                <p className="text-xs text-neutral-gray-medium mt-0.5">{log.time} &bull; {log.location}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <h3 className="text-lg font-bold text-neutral-black pt-4">Security Settings</h3>
-      <div className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Old Password</label>
-          <div className="relative">
-            <input type={props.showOldPassword ? 'text' : 'password'} value={props.oldPassword} onChange={e => props.onOldPasswordChange(e.target.value)} placeholder="Enter old password" className="w-full px-3 py-2 pr-10 rounded-lg border border-neutral-gray-light bg-neutral-bg-light focus:outline-none focus:border-brand-navy-900" />
-            <button type="button" onClick={() => props.onShowOldPasswordChange(!props.showOldPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-gray-medium hover:text-neutral-black cursor-pointer">
-              {props.showOldPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+      <h3 className="text-lg font-bold text-neutral-black pt-2">Security Settings</h3>
+      <div className="rounded-xl border border-neutral-gray-light bg-white p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-green-100 text-green-700">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-neutral-black">Password &amp; account security</p>
+            <p className="text-[11px] text-neutral-gray-medium">Update your password and security question below.</p>
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-neutral-gray-dark mb-2">New Password</label>
-          <div className="relative">
-            <input type={props.showNewPassword ? 'text' : 'password'} value={props.newPassword} onChange={e => props.onNewPasswordChange(e.target.value)} placeholder="Enter new password" className="w-full px-3 py-2 pr-10 rounded-lg border border-neutral-gray-light bg-neutral-bg-light focus:outline-none focus:border-brand-navy-900" />
-            <button type="button" onClick={() => props.onShowNewPasswordChange(!props.showNewPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-gray-medium hover:text-neutral-black cursor-pointer">
-              {props.showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Old Password</label>
+            <div className="relative">
+              <input type={props.showOldPassword ? 'text' : 'password'} value={props.oldPassword} onChange={e => props.onOldPasswordChange(e.target.value)} placeholder="Enter old password" className="w-full px-3 py-2 pr-10 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
+              <button type="button" onClick={() => props.onShowOldPasswordChange(!props.showOldPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-gray-medium hover:text-neutral-black cursor-pointer">
+                {props.showOldPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-neutral-gray-dark mb-2">New Password</label>
+            <div className="relative">
+              <input type={props.showNewPassword ? 'text' : 'password'} value={props.newPassword} onChange={e => props.onNewPasswordChange(e.target.value)} placeholder="Enter new password" className="w-full px-3 py-2 pr-10 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
+              <button type="button" onClick={() => props.onShowNewPasswordChange(!props.showNewPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-gray-medium hover:text-neutral-black cursor-pointer">
+                {props.showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Security Question</label>
-          <select value={props.securityQuestion} onChange={e => props.onSecurityQuestionChange(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-neutral-bg-light focus:outline-none focus:border-brand-navy-900">
-            <option value="What is your mother's maiden name?">What is your mother&apos;s maiden name?</option>
-            <option value="What was the name of your first pet?">What was the name of your first pet?</option>
-            <option value="What city were you born in?">What city were you born in?</option>
-            <option value="What is your favorite book?">What is your favorite book?</option>
-          </select>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Security Question</label>
+            <select value={props.securityQuestion} onChange={e => props.onSecurityQuestionChange(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900">
+              <option value="What is your mother's maiden name?">What is your mother&apos;s maiden name?</option>
+              <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+              <option value="What city were you born in?">What city were you born in?</option>
+              <option value="What is your favorite book?">What is your favorite book?</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Security Answer</label>
+            <input type="text" value={props.securityAnswer} onChange={e => props.onSecurityAnswerChange(e.target.value)} placeholder="Your answer" className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-white focus:outline-none focus:border-brand-navy-900" />
+          </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-neutral-gray-dark mb-2">Security Answer</label>
-          <input type="text" value={props.securityAnswer} onChange={e => props.onSecurityAnswerChange(e.target.value)} placeholder="Your answer" className="w-full px-3 py-2 rounded-lg border border-neutral-gray-light bg-neutral-bg-light focus:outline-none focus:border-brand-navy-900" />
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#453DD8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#372fb5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            Save security settings
+          </button>
         </div>
       </div>
     </div>

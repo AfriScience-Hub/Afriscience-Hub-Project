@@ -2,7 +2,7 @@
 
 import { X, Wallet, Coins } from 'lucide-react';
 import type { WalletTransaction } from '@/store/walletSlice';
-import { formatAshCoins, formatDateTime, statusTone, WALLET_MODAL_OVERLAY } from '../walletUtils';
+import { formatAshCoins, formatDateTime, sentenceCaseStatus, statusTone, WALLET_MODAL_OVERLAY } from '../walletUtils';
 
 interface TransactionDetailModalProps {
   transaction: WalletTransaction | null;
@@ -56,7 +56,7 @@ export function TransactionDetailModal({ transaction, onClose }: TransactionDeta
             {formatAshCoins(w.amount)}
           </p>
           <span className={`mt-2 inline-flex px-2 py-1 rounded text-xs font-medium ${statusTone(w.status)}`}>
-            {w.status}
+            {sentenceCaseStatus(w.status)}
           </span>
         </div>
 

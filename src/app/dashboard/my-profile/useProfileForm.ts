@@ -77,6 +77,18 @@ function nullableText(value?: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
+/** True when a URL already carries an http:// or https:// scheme. */
+function hasHttpScheme(value: string): boolean {
+  return /^https?:\/\//i.test(value.trim());
+}
+
+/** Adds https:// to a link that was typed without a scheme. */
+function withHttpScheme(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  return hasHttpScheme(trimmed) ? trimmed : `https://${trimmed.replace(/^\/+/, '')}`;
+}
+
 /** Last path segment of a stored file key/URL (e.g. "certificates/degree-certificate.pdf" → "degree-certificate.pdf"). */
 function fileNameOf(v?: string) { if (!v) return ''; const parts = v.split(/[?#]/)[0].split('/'); return parts[parts.length - 1] || ''; }
 
@@ -156,7 +168,7 @@ export function useProfileForm() {
   const [role, setRole] = useState(''); const [industry, setIndustry] = useState(''); const [industryOther, setIndustryOther] = useState('');
   const [company, setCompany] = useState(''); const [workCountry, setWorkCountry] = useState('');
   const [resumptionDate, setResumptionDate] = useState(''); const [roleDescription, setRoleDescription] = useState('');
-  const [pastJobs, setPastJobs] = useState<Array<{ id: string; organization: string; role: string; industry: string; country: string; startDate: string; roleDescription: string }>>([]);
+  const [pastJobs, setPastJobs] = useState<Array<{ id: string; organization: string; role: string; industry: string; country: string; startDate: string; endDate: string; roleDescription: string }>>([]);
   const [skills, setSkills] = useState<Array<{ id: string; name: string }>>([]);
   const [languages, setLanguages] = useState<Array<{ id: string; name: string; proficiency: string }>>([]);
   const [portfolioLinks, setPortfolioLinks] = useState<Array<{ id: string; url: string; label: string }>>([]);
@@ -227,7 +239,7 @@ export function useProfileForm() {
     setWorkCountry(c?.country || ''); setResumptionDate(c?.startDate || ''); setRoleDescription(c?.roleDescription || '');
     setPastJobs(profile.experience.filter(e => !e.isCurrent).map(e => ({
       id: e.id, organization: e.organization || '', role: e.role || '',
-      industry: e.industry || '', country: e.country || '', startDate: e.startDate || '', roleDescription: e.roleDescription || '',
+      industry: e.industry || '', country: e.country || '', startDate: e.startDate || '', endDate: e.endDate || '', roleDescription: e.roleDescription || '',
     })));
   }, [profile.experience]);
   useEffect(() => { setLanguages(profile.languages.map(l => ({ id: l.id, name: l.language, proficiency: PROF_REV[l.proficiency] || l.proficiency }))); }, [profile.languages]);
@@ -338,6 +350,7 @@ export function useProfileForm() {
       industry: exp.industry || '',
       country: exp.country || '',
       startDate: exp.startDate || '',
+      endDate: exp.endDate || '',
       roleDescription: exp.roleDescription || '',
     })));
     setSkills(profile.skills.map(s => ({ id: s.id, name: s.name })));
@@ -406,7 +419,7 @@ export function useProfileForm() {
   const updateOtherCert = (id: string, field: string, value: string | File | null) => setOtherCerts(p => p.map(c => c.id !== id ? c : field === 'file'
     ? { ...c, file: value as File | null, fileName: (value as File)?.name || '', fileKey: '', fileUrl: '' }
     : { ...c, [field]: value as string }));
-  const addPastJob = () => setPastJobs(p => [...p, { id: uid(), organization: '', role: '', industry: '', country: '', startDate: '', roleDescription: '' }]);
+  const addPastJob = () => setPastJobs(p => [...p, { id: uid(), organization: '', role: '', industry: '', country: '', startDate: '', endDate: '', roleDescription: '' }]);
   const removePastJob = (id: string) => setPastJobs(p => p.filter(j => j.id !== id));
   const updatePastJob = (id: string, field: string, value: string) => setPastJobs(p => p.map(j => j.id === id ? { ...j, [field]: value } : j));
   const addSkill = () => setSkills(p => [...p, { id: uid(), name: '' }]); const removeSkill = (id: string) => setSkills(p => p.filter(s => s.id !== id));
@@ -559,6 +572,7 @@ export function useProfileForm() {
         industry: nullableText(job.industry),
         country: nullableText(job.country),
         startDate: nullableText(job.startDate),
+        endDate: nullableText(job.endDate),
         roleDescription: nullableText(job.roleDescription),
         isCurrent: false,
       });
@@ -571,9 +585,23 @@ export function useProfileForm() {
         language: l.name.trim(),
         proficiency: l.proficiency ? (PROF_MAP[l.proficiency] || l.proficiency.toUpperCase()) : null,
       })),
-      portfolio: portfolioLinks.filter(p => p.url.trim()).map(p => ({ label: nullableText(p.label), link: p.url.trim() })),
+      // Links are normalised so a typed "example.com" is saved as a valid URL.
+      portfolio: portfolioLinks
+        .filter(p => p.url.trim())
+        .map(p => ({ label: nullableText(p.label), link: withHttpScheme(p.url) })),
     };
   }, [company, role, industry, industryOther, workCountry, resumptionDate, roleDescription, pastJobs, skills, languages, portfolioLinks]);
+
+  /**
+   * The website must be a full URL. Returns true when it is safe to save, and
+   * shows a plain-English message when it is not.
+   */
+  const websiteIsValid = useCallback(() => {
+    const value = website.trim();
+    if (!value || hasHttpScheme(value)) return true;
+    toast.error('Website must start with https:// (for example https://example.com).');
+    return false;
+  }, [website]);
 
   const failSave = useCallback((e: unknown) => {
     const error: any = e;
@@ -597,6 +625,9 @@ export function useProfileForm() {
   }, [dispatch, profile.updatedAt, failSave]);
 
   const saveDraft = useCallback(async (tab: ProfileTab): Promise<SaveResult> => {
+    if (tab === 'personal' && !websiteIsValid()) {
+      return { ok: false, submitted: false, status: null };
+    }
     try {
       let payload: Record<string, unknown>;
       let avatarDisplayUrl = '';
@@ -629,9 +660,12 @@ export function useProfileForm() {
     } catch (e) {
       return failSave(e);
     }
-  }, [uploadPersonalFiles, buildPersonalPayload, buildEducationPayload, buildExperiencePayload, runSave, user, fullName, dispatch, failSave]);
+  }, [uploadPersonalFiles, buildPersonalPayload, buildEducationPayload, buildExperiencePayload, runSave, user, fullName, dispatch, failSave, websiteIsValid]);
 
   const submitProfile = useCallback(async (tab?: ProfileTab): Promise<SaveResult> => {
+    if ((!tab || tab === 'personal') && !websiteIsValid()) {
+      return { ok: false, submitted: false, status: null };
+    }
     try {
       let payload: Record<string, unknown>;
       let avatarDisplayUrl = '';
@@ -706,7 +740,7 @@ export function useProfileForm() {
     } catch (e) {
       return failSave(e);
     }
-  }, [uploadPersonalFiles, buildPersonalPayload, buildEducationPayload, buildExperiencePayload, runSave, user, fullName, dispatch, failSave]);
+  }, [uploadPersonalFiles, buildPersonalPayload, buildEducationPayload, buildExperiencePayload, runSave, user, fullName, dispatch, failSave, websiteIsValid]);
 
   const displayName = fullName || user?.name || '';
   const localPct = (() => { const fields = [fullName, username, gender, dateOfBirth, idCardType, idCardNumber, bio, email, phone, address, city, stateOfResidence, country, educationLevel, institution, courseOfStudy, yearOfGraduation, employmentStatus]; return Math.round((fields.filter(f => f?.trim()).length / fields.length) * 100); })();

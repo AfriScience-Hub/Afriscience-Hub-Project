@@ -177,6 +177,7 @@ const walletSlice = createSlice({
   initialState,
   reducers: {
     resetWallet() { return initialState; },
+    clearTopup(s) { s.topup = null; s.topupError = null; s.topupLoading = false; },
   },
   extraReducers: (b) => {
     b
@@ -196,5 +197,5 @@ const walletSlice = createSlice({
   },
 });
 
-export const { resetWallet } = walletSlice.actions;
+export const { resetWallet, clearTopup } = walletSlice.actions;
 export default walletSlice.reducer;

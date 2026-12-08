@@ -10,7 +10,7 @@ interface QuickStatsGridProps {
 
 export function QuickStatsGrid({ cards }: QuickStatsGridProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {cards.map(card => (
         <div key={card.label} className={cn("rounded-xl border p-4 shadow-sm", card.color)}>
           <div className="flex items-center justify-between mb-2">

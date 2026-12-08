@@ -13,7 +13,7 @@ export interface PersonalInfo {
 
 export interface SkillEntry { id: string; name: string; }
 export interface EducationEntry { id: string; educationLevel: string; graduationClass: string; courseOfStudy: string; institution: string; yearOfGraduation: number; degreeCertificate: string; }
-export interface ExperienceEntry { id: string; organization: string; role: string; industry: string; country: string; startDate: string; roleDescription: string; isCurrent: boolean; }
+export interface ExperienceEntry { id: string; organization: string; role: string; industry: string; country: string; startDate: string; endDate?: string; roleDescription: string; isCurrent: boolean; }
 export interface LanguageEntry { id: string; language: string; proficiency: string; }
 export interface PortfolioEntry { id: string; label: string; link: string; }
 export interface CertEntry { id: string; title: string; issuer: string; year: number; file: string; }

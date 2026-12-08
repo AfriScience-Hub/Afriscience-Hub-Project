@@ -129,7 +129,6 @@ export function ProfileContent() {
   const personalComplete = isProfileTabComplete('personal', profile.completionSections, allCompleted);
   const educationComplete = isProfileTabComplete('education', profile.completionSections, allCompleted);
   const experienceComplete = isProfileTabComplete('experience', profile.completionSections, allCompleted);
-  const activeTabComplete = activeTab === 'personal' ? personalComplete : activeTab === 'education' ? educationComplete : activeTab === 'experience' ? experienceComplete : false;
   const showProfileActions = isProfileTab(activeTab);
 
   const handleTabChange = (key: string) => {
@@ -297,8 +296,7 @@ export function ProfileContent() {
                     type="button"
                     onClick={handleSaveDraft}
                     loading={savingDraft}
-                    disabled={savingDraft || submitting || activeTabComplete}
-                    title={activeTabComplete ? 'This tab is already completed' : undefined}
+                    disabled={savingDraft || submitting}
                     className="gap-2 bg-white border border-neutral-gray-light text-neutral-black hover:bg-neutral-bg-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <FileDown className="h-4 w-4" /> Save as Draft
