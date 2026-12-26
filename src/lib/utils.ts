@@ -47,14 +47,14 @@ export function priceToInput(value?: string | number | null): string {
 }
 
 /**
- * Converts a price typed into a form into the exact value sent to the API.
- * No division happens here: /100 conversion is only for values fetched from
- * the endpoint and shown back to the admin (see priceToInput/formatPrice).
+ * Converts a price typed into a form (major units) into the smallest-unit
+ * value sent to the API. Mirrors `priceToInput` / `formatPrice` which divide
+ * stored values by 100 for display.
  */
 export function priceToStorage(value?: string | number | null): string {
   if (value === null || value === undefined || value === '') return '';
   const n = Number(String(value).replace(/,/g, ''));
   if (!Number.isFinite(n)) return '';
-  return String(Math.round(n));
+  return String(Math.round(n * 100));
 }
 

@@ -67,8 +67,12 @@ export default function ScientistPriceModal({
     onConfirm(plan);
   };
 
-  const hasPrice = price !== undefined && price !== null && price !== '';
-  const hasExtra = extraCharge !== undefined && extraCharge !== null && extraCharge !== '' && Number(extraCharge) !== 0;
+  const hasPrice = price !== undefined && price !== null && price !== '' && Number.isFinite(Number(price));
+  const extraAmount = Number(extraCharge);
+  const hasExtra = extraCharge !== undefined && extraCharge !== null && extraCharge !== ''
+    && Number.isFinite(extraAmount) && extraAmount !== 0;
+  const baseAmount = hasPrice ? Number(price) : 0;
+  const totalPrice = baseAmount + (hasExtra ? extraAmount : 0);
 
   return (
     <div
@@ -159,7 +163,7 @@ export default function ScientistPriceModal({
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Pro Plan</p>
                 <p className="text-2xl font-bold">
-                  {hasPrice ? formatPrice(price!) : '—'}
+                  {hasPrice || hasExtra ? formatPrice(totalPrice) : '—'}
                   <span className="ml-1 text-xs font-normal text-white/60">/ year</span>
                 </p>
               </div>
@@ -181,10 +185,17 @@ export default function ScientistPriceModal({
             </ul>
 
             {hasExtra && (
-              <div className="mt-3 rounded-lg border border-white/15 bg-white/10 p-3 text-[11px] leading-5 text-white/85">
-                {regionLabel ? <span className="font-semibold text-white">{regionLabel} additional charge:</span> : 'Additional charge:'}{' '}
-                {formatPrice(extraCharge!)}
-                {regionLabel ? '' : ' (applied to your region)'}
+              <div className="mt-3 space-y-1 rounded-lg border border-white/15 bg-white/10 p-3 text-[11px] leading-5 text-white/85">
+                <p>
+                  Base listing price: <span className="font-semibold text-white">{hasPrice ? formatPrice(price!) : '—'}</span>
+                </p>
+                <p>
+                  {regionLabel ? `${regionLabel} additional charge:` : 'Additional charge:'}{' '}
+                  <span className="font-semibold text-white">{formatPrice(extraCharge!)}</span>
+                </p>
+                <p className="border-t border-white/15 pt-1">
+                  Total: <span className="font-semibold text-white">{formatPrice(totalPrice)}</span>
+                </p>
               </div>
             )}
 

@@ -43,7 +43,7 @@ function Bullets({ items }: { items: string[] }) {
 function mediaUrl(item: unknown): string {
   if (typeof item === 'string') return item;
   const record = item as Record<string, unknown> | null;
-  return String(record?.mediaFile ?? record?.url ?? record?.file ?? '');
+  return String(record?.mediaFile ?? record?.document ?? record?.url ?? record?.file ?? '');
 }
 
 /** Converts a 24-hour time ("15:30") into a 12-hour label ("3:30 PM"). */
@@ -85,7 +85,7 @@ export default function ScientistPreview({ item }: { item: any }) {
     .filter(Boolean);
   const field = fieldNames.join(', ') || pickValue(item.field, ['name', 'title', 'value']) || item.fieldName || '';
 
-  const professions = (Array.isArray(item.professions) ? item.professions : [])
+  const allProfessions = (Array.isArray(item.professions) ? item.professions : [])
     .map((entry: any) =>
       entry?.profession?.name ||
       (typeof entry?.profession === 'string' ? entry.profession : '') ||
@@ -93,6 +93,13 @@ export default function ScientistPreview({ item }: { item: any }) {
       (typeof entry === 'string' ? entry : ''),
     )
     .filter(Boolean);
+  // Free Plan listings show only one profession on the front end.
+  const planLabel = [item.plan, item.subscription, item.subscriptionPlan, item.planType, item.user?.plan]
+    .map((value) => (typeof value === 'object' && value ? value.name ?? value.code ?? '' : value ?? ''))
+    .join(' ');
+  const isProPlan = item.payingUser === true || item.isPayingUser === true || item.isPaid === true
+    || /PRO|PAID|PREMIUM|ANNUAL|SUBSCRIPTION/i.test(String(planLabel));
+  const professions = isProPlan ? allProfessions : allProfessions.slice(0, 1);
 
   const services = (Array.isArray(item.services) ? item.services : [])
     .map((entry: any) => entry?.serviceOption?.name || entry?.service?.service || entry?.service || entry?.name || '')

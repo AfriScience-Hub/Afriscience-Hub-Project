@@ -49,7 +49,7 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
 
   return (
     <>
-      <ScientistProfileSection profile={form.profile} onChange={form.patchProfile} approvedEditMode={form.approvedEditMode} />
+      <ScientistProfileSection profile={form.profile} onChange={form.patchProfile} />
 
       <ProfessionalDetailsSection
         details={form.details}
@@ -58,7 +58,6 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
         degrees={form.options.degrees}
         services={form.options.services}
         professions={form.options.professions}
-        approvedEditMode={form.approvedEditMode}
       />
 
       <ScientistFeesSection services={form.details.services} fees={form.fees} onChange={form.patchFees} />
@@ -68,7 +67,6 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
         setScopes={form.setScopes}
         policies={form.policies}
         setPolicies={form.setPolicies}
-        approvedEditMode={form.approvedEditMode}
       />
 
       <ScientistDocumentsSection
@@ -76,7 +74,6 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
         setCertifications={form.setCertifications}
         achievements={form.achievements}
         setAchievements={form.setAchievements}
-        approvedEditMode={form.approvedEditMode}
       />
 
       <ProfessionalHighlightSection highlight={form.highlight} onChange={form.patchHighlight} />
@@ -86,8 +83,6 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
       <ScientistContactSection
         contact={form.contact}
         onChange={form.patchContact}
-        approvedEditMode={form.approvedEditMode}
-        lockedSocials={form.lockedSocials}
       />
 
       <UndertakingSection agreed={form.agreed} setAgreed={form.setAgreed} />
@@ -114,7 +109,7 @@ export default function ScientistListing({ onCancel, listingId, draftId, upgrade
       <ScientistPriceModal
         open={form.showPrice}
         price={form.priceQuote?.price}
-        extraCharge={form.isAfrican ? form.priceQuote?.extraCharge : undefined}
+        extraCharge={form.priceQuote?.extraCharge}
         professionCount={form.professionCount}
         regionLabel={form.isAfrican ? 'African' : 'Non-African'}
         saving={form.saving}

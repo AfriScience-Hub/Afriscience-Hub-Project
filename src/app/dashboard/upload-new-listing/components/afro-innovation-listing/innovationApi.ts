@@ -219,7 +219,10 @@ export async function createInnovation(body: InnovationPayload) {
   return unwrapData(r);
 }
 
-export async function updateInnovation(id: string, body: Partial<InnovationPayload>) {
+export async function updateInnovation(
+  id: string,
+  body: Partial<InnovationPayload> & { status?: string },
+) {
   const r = await api.patch(`/listings/innovations/${id}`, body as unknown as Record<string, unknown>);
   return unwrapData(r);
 }

@@ -5,6 +5,8 @@ export interface ScientistProfile {
   profileImageFile?: File | null;
   /** Local file staged until the listing is saved or submitted. */
   backgroundImageFile?: File | null;
+  /** Honorific: Mr., Ms., Mrs., Engr., Dr., Prof. */
+  title: string;
   name: string;
   country: string;
   stateRegion: string;

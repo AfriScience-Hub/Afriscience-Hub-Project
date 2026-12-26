@@ -1,6 +1,15 @@
 'use client';
 
-import { Calendar, Clock, Star } from 'lucide-react';
+import {
+  Activity,
+  Briefcase,
+  Calendar,
+  CalendarCheck,
+  Clock,
+  Star,
+  StickyNote,
+  Timer,
+} from 'lucide-react';
 import { cn, formatCount, formatJoinedDate } from '@/lib/utils';
 import { Button } from '@/app/components/ui/Button';
 
@@ -55,7 +64,9 @@ export default function Sidebar({ scientist, onBookNow }: SidebarProps) {
       <h3 className="text-sm font-bold text-neutral-gray-dark uppercase tracking-wider mb-4">Professional Highlights</h3>
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-black">Status</span>
+          <span className="text-sm text-neutral-black flex items-center gap-1.5">
+            <Activity className="h-3.5 w-3.5 text-neutral-gray-medium" /> Status
+          </span>
           <span className={cn(
             "px-2 py-0.5 rounded text-xs font-bold tracking-wide border",
             scientist.status === 'Online'
@@ -67,12 +78,16 @@ export default function Sidebar({ scientist, onBookNow }: SidebarProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-black">Field</span>
+          <span className="text-sm text-neutral-black flex items-center gap-1.5">
+            <Briefcase className="h-3.5 w-3.5 text-neutral-gray-medium" /> Field
+          </span>
           <span className="text-sm text-brand-navy-900 font-medium">{valueOrDash(scientist.field)}</span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-black">Response Time</span>
+          <span className="text-sm text-neutral-black flex items-center gap-1.5">
+            <Timer className="h-3.5 w-3.5 text-neutral-gray-medium" /> Response Time
+          </span>
           <span className="text-sm text-brand-navy-900 font-medium">{valueOrDash(responseTime)}</span>
         </div>
 
@@ -95,7 +110,9 @@ export default function Sidebar({ scientist, onBookNow }: SidebarProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-black">Bookings</span>
+          <span className="text-sm text-neutral-black flex items-center gap-1.5">
+            <CalendarCheck className="h-3.5 w-3.5 text-neutral-gray-medium" /> Bookings
+          </span>
           <span className="text-sm text-neutral-gray-dark font-medium">{valueOrDash(bookings)}</span>
         </div>
 
@@ -109,7 +126,9 @@ export default function Sidebar({ scientist, onBookNow }: SidebarProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-black">Rating</span>
+          <span className="text-sm text-neutral-black flex items-center gap-1.5">
+            <Star className="h-3.5 w-3.5 text-neutral-gray-medium" /> Rating
+          </span>
           <div className="flex items-center gap-1">
             <Star className={cn("h-3 w-3", rating ? "text-amber-500 fill-current" : "text-neutral-gray-light")} />
             <span className="text-sm font-bold text-neutral-black">{valueOrDash(rating)}</span>
@@ -118,7 +137,9 @@ export default function Sidebar({ scientist, onBookNow }: SidebarProps) {
 
         {notes && (
           <div className="pt-4 border-t border-neutral-gray-light">
-            <p className="text-xs font-bold uppercase tracking-wider text-neutral-gray-dark mb-1">Notes</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-neutral-gray-dark mb-1 flex items-center gap-1.5">
+              <StickyNote className="h-3.5 w-3.5 text-neutral-gray-medium" /> Notes
+            </p>
             <p className="text-sm leading-relaxed text-neutral-gray-dark whitespace-pre-line">{notes}</p>
           </div>
         )}

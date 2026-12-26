@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Crown, Eye, Pencil, SearchX } from 'lucide-react';
+import { AlertCircle, Crown, Eye, Pencil, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { statusKind, statusLabel, STATUS_CHIP } from '../my-listings/statusUtils';
 import RowActionMenu from './RowActionMenu';
+import RejectionReasonModal from './RejectionReasonModal';
 
 export interface ListingTableRow {
   id: string;
@@ -17,6 +18,8 @@ export interface ListingTableRow {
   approvedAt?: string | null;
   /** true = Pro Plan, false = Free Plan. */
   payingUser?: boolean;
+  /** Admin message shown in the Action menu for rejected submissions. */
+  rejectionReason?: string;
   onPreview: () => void;
   onEdit: () => void;
   /** Shown only for free-plan innovation listings. */
@@ -91,6 +94,7 @@ export default function ListingTable({
   pageSize = 8,
 }: ListingTableProps) {
   const [page, setPage] = useState(1);
+  const [rejectionRow, setRejectionRow] = useState<ListingTableRow | null>(null);
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
 
   // Reset to the first page whenever the visible rows change (tab switch).
@@ -243,6 +247,13 @@ export default function ListingTable({
                             onClick: row.onUpgrade,
                           }]
                         : []),
+                      ...(statusKind(row.status) === 'rejected'
+                        ? [{
+                            label: 'Rejection Reason',
+                            icon: <AlertCircle className="h-3.5 w-3.5 text-brand-red-600" />,
+                            onClick: () => setRejectionRow(row),
+                          }]
+                        : []),
                     ]}
                   />
                 </td>
@@ -297,6 +308,13 @@ export default function ListingTable({
           </div>
         </div>
       )}
+
+      <RejectionReasonModal
+        open={rejectionRow !== null}
+        listingName={rejectionRow?.name ?? ''}
+        reason={rejectionRow?.rejectionReason}
+        onClose={() => setRejectionRow(null)}
+      />
     </div>
   );
 }

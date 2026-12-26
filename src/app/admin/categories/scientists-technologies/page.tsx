@@ -29,13 +29,19 @@ const STATUS_COLORS: Record<string, string> = {
 const percentOf = (count: number, total: number) =>
   total > 0 ? ((count / total) * 100).toFixed(1) : '0';
 
-function countSlices(counts: Record<string, number>, total: number): Slice[] {
-  return Object.entries(counts).map(([name, count], idx) => ({
-    name,
-    count,
-    percent: percentOf(count, total),
-    color: SLICE_COLORS[idx % SLICE_COLORS.length],
-  }));
+function countSlices(counts: Record<string, number>): { slices: Slice[]; total: number } {
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return {
+    total,
+    slices: Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count], idx) => ({
+        name,
+        count,
+        percent: percentOf(count, total),
+        color: SLICE_COLORS[idx % SLICE_COLORS.length],
+      })),
+  };
 }
 
 const countValues = (values: string[]): Record<string, number> =>
@@ -89,18 +95,19 @@ export default function ScientistsAdminPage() {
     adjusted: records.filter((r) => r.status === 'Adjusted').length,
   }), [records]);
 
-  const statusSlices: Slice[] = [
-    { name: 'Published', count: statusCounts.published, percent: percentOf(statusCounts.published, total), color: STATUS_COLORS.Published },
-    { name: 'Pending Review', count: statusCounts.pending, percent: percentOf(statusCounts.pending, total), color: STATUS_COLORS['Pending Review'] },
-    { name: 'Rejected', count: statusCounts.rejected, percent: percentOf(statusCounts.rejected, total), color: STATUS_COLORS.Rejected },
-    ...(statusCounts.adjusted > 0
-      ? [{ name: 'Adjusted', count: statusCounts.adjusted, percent: percentOf(statusCounts.adjusted, total), color: '#8B5CF6' }]
-      : []),
-  ];
-
-  const fieldSlices = countSlices(countValues(records.map((r) => r.field)), total);
-  const degreeSlices = countSlices(countValues(records.flatMap((r) => r.degrees)), total);
-  const countrySlices = countSlices(countValues(records.map((r) => r.country)), total);
+  const fieldChart = countSlices(countValues(records.map((r) => r.field)));
+  const degreeChart = countSlices(countValues(records.flatMap((r) => r.degrees)));
+  const countryChart = countSlices(countValues(records.map((r) => r.country)));
+  const statusChart = countSlices({
+    Published: statusCounts.published,
+    'Pending Review': statusCounts.pending,
+    Rejected: statusCounts.rejected,
+    ...(statusCounts.adjusted > 0 ? { Adjusted: statusCounts.adjusted } : {}),
+  });
+  const statusSlices: Slice[] = statusChart.slices.map((slice) => ({
+    ...slice,
+    color: STATUS_COLORS[slice.name] ?? '#8B5CF6',
+  }));
 
   const recentRecords = useMemo(
     () => [...records].sort((a, b) => recordDate(b) - recordDate(a)),
@@ -257,10 +264,10 @@ export default function ScientistsAdminPage() {
           </>
         ) : (
           <>
-            <DonutCard title="Listings by Status" total={total} slices={statusSlices} />
-            <DonutCard title="Scientists by Field" total={total} slices={fieldSlices} />
-            <DonutCard title="Scientists by Degree" total={total} slices={degreeSlices} />
-            <DonutCard title="Scientists by Country" total={total} slices={countrySlices} />
+            <DonutCard title="Listings by Status" total={statusChart.total} slices={statusSlices} />
+            <DonutCard title="Scientists by Field" total={fieldChart.total} slices={fieldChart.slices} />
+            <DonutCard title="Scientists by Degree" total={degreeChart.total} slices={degreeChart.slices} />
+            <DonutCard title="Scientists by Country" total={countryChart.total} slices={countryChart.slices} />
           </>
         )}
       </div>

@@ -61,7 +61,7 @@ export default function AllInnovationsPage() {
   }, []);
 
   const live = useMemo(() => records.filter((r) => r.status === 'Published'), [records]);
-  const updated = useMemo(() => records.filter((r) => r.status === 'Updated' && r.verified), [records]);
+  const updated = useMemo(() => records.filter((r) => r.status === 'Updated'), [records]);
   const viewRows = view === 'Live' ? live : updated;
 
   const filtered = useMemo(() => viewRows.filter((r) => {

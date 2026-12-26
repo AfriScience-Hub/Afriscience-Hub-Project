@@ -157,9 +157,6 @@ export default function InstituteHero({
                     <Button variant="outline" className={cn("px-3", isLiked && "border-brand-red-600 bg-brand-red-50 text-brand-red-600")} title={isLiked ? "Unlike" : "Like"} onClick={onLikeToggle}>
                       <ThumbsUp className={cn("h-4 w-4", isLiked && "fill-current")} />
                     </Button>
-                    <Button variant="outline" className="px-3" title="Write Review" onClick={() => onTabChange('reviews')}>
-                      <Star className="h-4 w-4" />
-                    </Button>
                     <Button variant="outline" className="px-3" title="Share Profile" onClick={handleShare}>
                       <Share2 className="h-4 w-4" />
                     </Button>

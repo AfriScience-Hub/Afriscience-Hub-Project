@@ -645,7 +645,11 @@ export default function UploadNewListing() {
             ? diffPayload(editBaselinePayload, payload)
             : payload;
           if (Object.keys(changes).length > 0) {
-            await updateInnovation(editId, changes as Partial<InnovationPayload>);
+            const approved = statusKind(editStatus) === 'approved';
+            await updateInnovation(editId, {
+              ...changes,
+              ...(approved ? { status: 'PENDING_UPDATE' } : {}),
+            } as Partial<InnovationPayload>);
           }
         }
       } else if (editId) {
@@ -654,7 +658,12 @@ export default function UploadNewListing() {
           ? diffPayload(editBaselinePayload, payload)
           : payload;
         if (Object.keys(changes).length > 0) {
-          await updateInnovation(editId, changes as Partial<InnovationPayload>);
+          // Edits to a published listing go back to the admin review queue.
+          const approved = statusKind(editStatus) === 'approved';
+          await updateInnovation(editId, {
+            ...changes,
+            ...(approved ? { status: 'PENDING_UPDATE' } : {}),
+          } as Partial<InnovationPayload>);
         }
       } else {
         await createInnovation(payload);
@@ -900,7 +909,7 @@ export default function UploadNewListing() {
           innovGallery={innovGallery} setInnovGallery={setInnovGallery}
           socialHandles={socialHandles} setSocialHandles={setSocialHandles}
           agreed={agreed} setAgreed={setAgreed}
-          approvedEditMode={approvedEditMode}
+          approvedEditMode={false}
         />
       ) : (
         <>

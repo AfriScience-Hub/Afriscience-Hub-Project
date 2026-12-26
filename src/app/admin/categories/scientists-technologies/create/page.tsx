@@ -21,7 +21,7 @@ import ScientistContactSection from '@/app/dashboard/upload-new-listing/componen
 import type { ProfessionalDetails, ProfessionalHighlight, ScientistContact, ScientistFees, ScientistProfile } from '@/app/dashboard/upload-new-listing/components/scientist-listing/types';
 
 const EMPTY_PROFILE: ScientistProfile = {
-  profileImage: null, backgroundImage: null, name: '', country: '', stateRegion: '', bio: '',
+  profileImage: null, backgroundImage: null, title: '', name: '', country: '', stateRegion: '', bio: '',
 };
 
 const EMPTY_DETAILS: ProfessionalDetails = {
@@ -83,7 +83,7 @@ export default function AdminCreateScientistPage() {
   const highlightOk = !!highlight.responseTime && highlight.workDays.length > 0 && highlight.workHours.length > 0;
 
   const isFormValid =
-    profile.name.trim() && profile.country && profile.bio.trim() && bioWords <= 1000 &&
+    profile.title.trim() && profile.name.trim() && profile.country && profile.bio.trim() && bioWords <= 1000 &&
     details.field && details.professions.length > 0 && details.degree &&
     (details.professions.includes('Other') ? details.professionOther.trim() : true) &&
     details.services.length > 0 && certificatesOk && highlightOk &&
@@ -91,6 +91,7 @@ export default function AdminCreateScientistPage() {
 
   const handleSubmit = () => {
     if (bioWords > 1000) return toast.error('Short Bio must be a maximum of 1000 words');
+    if (!profile.title.trim()) return toast.error('Please select the Title');
     if (!profile.name.trim() || !profile.country) return toast.error('Please fill in the Name and Country');
     if (!details.field) return toast.error('Please select a Field');
     if (details.professions.length === 0) return toast.error('Please select at least one Profession');

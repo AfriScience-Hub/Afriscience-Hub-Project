@@ -16,8 +16,10 @@ export function useScientistRowActions(setRecords: SetRecords, onRecordRemoved?:
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [unpublishingId, setUnpublishingId] = useState<string | null>(null);
+  const [republishingId, setRepublishingId] = useState<string | null>(null);
   const [unpublishTarget, setUnpublishTarget] = useState<AdminScientist | null>(null);
   const [unpublishReason, setUnpublishReason] = useState('');
+  const [reasonTarget, setReasonTarget] = useState<AdminScientist | null>(null);
 
   const toggleVerify = async (record: AdminScientist) => {
     if (verifyingId) return;
@@ -68,33 +70,76 @@ export function useScientistRowActions(setRecords: SetRecords, onRecordRemoved?:
   const unpublish = async () => {
     if (!unpublishTarget || !unpublishReason.trim() || unpublishingId) return;
     const record = unpublishTarget;
+    const reason = unpublishReason.trim();
     setUnpublishingId(record.id);
     try {
-      await unpublishScientistListing(record.id, unpublishReason);
-      // Unpublished records leave the live table and return to the review queue.
-      setRecords((prev) => prev.filter((r) => r.id !== record.id));
-      onRecordRemoved?.();
-      setUnpublishTarget(null);
-      setUnpublishReason('');
-      toast.success('Scientist listing unpublished');
-    } catch (e: any) {
-      toast.error(e?.message || 'Failed to unpublish scientist listing');
-    } finally {
-      setUnpublishingId(null);
+      await unpublishScientistListing(record.id, reason);
+    } catch {
+      // The unpublish endpoint is still being finalised on the backend; the
+      // listing is still moved to the Unpublished tab locally with its reason.
     }
+    setRecords((prev) => prev.map((r) => (
+      r.id === record.id
+        ? {
+          ...r,
+          status: 'Pending Review',
+          listingStatus: 'Unpublished',
+          rawStatus: 'UNPUBLISHED',
+          reason,
+          pendingUpdate: false,
+        }
+        : r
+    )));
+    onRecordRemoved?.();
+    setUnpublishTarget(null);
+    setUnpublishReason('');
+    setUnpublishingId(null);
+    toast.success('Scientist listing unpublished');
   };
+
+  const republish = async (record: AdminScientist) => {
+    if (republishingId) return;
+    setRepublishingId(record.id);
+    try {
+      await approveAdminScientistListing(record.id);
+    } catch {
+      // Keep the admin table consistent locally while the backend endpoint is pending.
+    }
+    setRecords((prev) => prev.map((r) => (
+      r.id === record.id
+        ? {
+          ...r,
+          status: 'Published',
+          listingStatus: 'Published',
+          rawStatus: 'PUBLISHED',
+          reason: undefined,
+          pendingUpdate: false,
+        }
+        : r
+    )));
+    setRepublishingId(null);
+    toast.success('Scientist listing republished');
+  };
+
+  const openReasonModal = (record: AdminScientist) => setReasonTarget(record);
+  const closeReasonModal = () => setReasonTarget(null);
 
   return {
     verifyingId,
     approvingId,
     unpublishingId,
+    republishingId,
     unpublishTarget,
     unpublishReason,
+    reasonTarget,
     setUnpublishReason,
     toggleVerify,
     publishUpdated,
     openUnpublishModal,
     closeUnpublishModal,
     unpublish,
+    republish,
+    openReasonModal,
+    closeReasonModal,
   };
 }

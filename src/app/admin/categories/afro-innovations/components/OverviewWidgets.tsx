@@ -122,7 +122,7 @@ export function DonutChart({ total, slices }: { total: string | number; slices: 
           <div key={s.name} className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: s.color }} />
             <span className="text-[10px] text-neutral-gray-dark flex-1">{s.name}</span>
-            <span className="text-[10px] text-neutral-gray-medium">{s.percent}</span>
+            <span className="text-[10px] text-neutral-gray-medium">{s.percent}%</span>
             <span className="text-[9px] text-neutral-gray-medium">({s.count})</span>
           </div>
         ))}

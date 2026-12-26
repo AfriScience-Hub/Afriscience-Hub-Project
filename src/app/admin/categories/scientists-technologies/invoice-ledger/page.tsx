@@ -33,7 +33,6 @@ export default function InvoiceLedgerPage() {
   const [pagination, setPagination] = useState<LedgerPagination>(EMPTY_PAGINATION);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
-  const [settlementStatus, setSettlementStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +49,6 @@ export default function InvoiceLedgerPage() {
         page,
         limit: 25,
         status: status || undefined,
-        settlementStatus: settlementStatus || undefined,
       });
       setRows(result.rows);
       setPagination(result.pagination);
@@ -61,7 +59,7 @@ export default function InvoiceLedgerPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, status, settlementStatus]);
+  }, [page, status]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -141,15 +139,6 @@ export default function InvoiceLedgerPage() {
               <option value="FAILED">Failed</option>
               <option value="EXPIRED">Expired</option>
               <option value="REFUNDED">Refunded</option>
-            </select>
-            <select
-              value={settlementStatus}
-              onChange={(event) => { setSettlementStatus(event.target.value); setPage(1); }}
-              className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none"
-            >
-              <option value="">All settlement states</option>
-              <option value="UNSETTLED">Unsettled</option>
-              <option value="SETTLED">Settled</option>
             </select>
             <button
               onClick={() => void load()}

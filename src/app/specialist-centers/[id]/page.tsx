@@ -171,15 +171,6 @@ function SpecialistCenterDetailsContent() {
                       <Button variant="outline" className={cn("px-3", isLiked && "border-brand-red-600 bg-brand-red-50 text-brand-red-600")} title={isLiked ? "Unlike" : "Like"} onClick={handleLikeToggle}>
                         <ThumbsUp className={cn("h-4 w-4", isLiked && "fill-current")} />
                       </Button>
-                      <Button variant="outline" className="px-3" title="Write Review" onClick={() => {
-                        setActiveTab('reviews');
-                        setTimeout(() => {
-                          const el = document.getElementById('reviews');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }, 100);
-                      }}>
-                        <Star className="h-4 w-4" />
-                      </Button>
                       <Button variant="outline" className="px-3" title="Share Profile" onClick={handleShare}>
                         <Share2 className="h-4 w-4" />
                       </Button>

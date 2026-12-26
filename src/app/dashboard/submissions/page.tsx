@@ -94,6 +94,7 @@ export default function DashboardSubmissions() {
           image: listing.image,
           submittedAt: listing.submittedAt,
           payingUser: listing.payingUser,
+          rejectionReason: listing.rejectionReason,
           onPreview: () => router.push(`/dashboard/my-listings/${listing.id}?type=${listing.categoryId}`),
           onEdit: () => router.push(`/dashboard/upload-new-listing?id=${listing.id}${typeQuery}`),
           onUpgrade: () =>

@@ -30,7 +30,7 @@ interface Props {
 /**
  * Edits the two prices (one item / more than one) for a single region, plus an
  * optional additional charge. The region is preset by the button that opened
- * the modal. Values are shown divided by 100 but saved exactly as typed.
+ * the modal. Values are typed in major units and saved in the smallest unit.
  */
 export default function PriceSideDialog({
   open, side, one, twoOrMore, extraCharge, showExtraCharge, itemNoun, onClose, onSave,
@@ -54,8 +54,8 @@ export default function PriceSideDialog({
   const sideLabel = isAfrican ? 'African' : 'Non-African';
 
   const handleSave = async () => {
-    if (!oneValue.trim() && !multipleValue.trim()) {
-      toast.error('Enter a price for at least one of the two fields');
+    if (!oneValue.trim() && !multipleValue.trim() && !(showExtraCharge && chargeValue.trim())) {
+      toast.error(showExtraCharge ? 'Enter a price or an additional charge' : 'Enter a price for at least one of the two fields');
       return;
     }
     setSaving(true);

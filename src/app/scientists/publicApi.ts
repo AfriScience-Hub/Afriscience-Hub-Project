@@ -286,10 +286,51 @@ function mapGallery(record: Entity): string[] {
   return raw
     .map((entry) => {
       const row = asEntity(entry);
-      const value = typeof entry === 'string' ? entry : text(row?.mediaFile ?? row?.url ?? row?.file);
+      const value = typeof entry === 'string' ? entry : text(row?.mediaFile ?? row?.document ?? row?.url ?? row?.file);
       return fileUrl(value);
     })
     .filter(Boolean);
+}
+
+const PRO_PLAN_TOKENS = /PRO|PAID|PREMIUM|ANNUAL|SUBSCRIPTION/i;
+
+function payingFlag(...values: unknown[]): boolean {
+  for (const value of values) {
+    if (value === true) return true;
+    if (typeof value === 'number' && value === 1) return true;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) continue;
+      if (/^(true|1|yes)$/i.test(trimmed)) return true;
+      if (PRO_PLAN_TOKENS.test(trimmed)) return true;
+      continue;
+    }
+    const record = asEntity(value);
+    if (!record) continue;
+    if (record.payingUser === true || record.isPaid === true || record.paid === true) return true;
+    const label = text(record.name ?? record.code ?? record.slug ?? record.plan ?? record.type);
+    if (label && PRO_PLAN_TOKENS.test(label)) return true;
+  }
+  return false;
+}
+
+function isPayingUser(row: Entity, outer: Entity, user: Entity): boolean {
+  return payingFlag(
+    row.payingUser,
+    row.isPayingUser,
+    row.isPaid,
+    row.paid,
+    row.plan,
+    row.subscription,
+    row.subscriptionPlan,
+    row.planType,
+    outer.payingUser,
+    outer.plan,
+    outer.subscription,
+    user.payingUser,
+    user.plan,
+    user.subscription,
+  );
 }
 
 /** Maps one public listing payload into the shape the public page renders. */
@@ -301,7 +342,16 @@ export function mapPublicScientist(raw: Entity): PublicScientist {
   const highlights = asEntity(row.highlights) ?? {};
 
   const fields = namedList(row.fields ?? row.field, ['field']);
-  const professions = namedList(row.professions ?? row.profession, ['profession']);
+  const savedProfessions = namedList(row.professions ?? row.profession, ['profession']);
+  const professionOther = text(row.professionOther ?? row.otherProfession).trim();
+  const allProfessions = savedProfessions.length
+    ? savedProfessions
+    : professionOther
+      ? [professionOther]
+      : [];
+  // Free Plan listings show only one profession on the public front end.
+  const payingUser = isPayingUser(row, raw, user);
+  const professions = payingUser ? allProfessions : allProfessions.slice(0, 1);
   const degrees = namedList(row.degrees ?? row.degree, ['degree']);
   const services = namedList(row.services ?? row.serviceOptions ?? row.service, ['serviceOption', 'service']);
   const scopes = stringList(row.scopes, ['scope', 'name', 'value']);

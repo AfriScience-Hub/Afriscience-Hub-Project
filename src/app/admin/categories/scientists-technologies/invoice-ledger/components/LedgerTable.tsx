@@ -61,8 +61,8 @@ export default function LedgerTable({ rows, loading, onSettle }: LedgerTableProp
             <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Commission</th>
             <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Scientist net</th>
             <th className="text-left font-semibold px-3 py-3 whitespace-nowrap">Payment</th>
-            <th className="text-left font-semibold px-3 py-3 whitespace-nowrap">Settlement</th>
-            <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Action</th>
+            <th className="px-3 py-3" aria-label="Settlement" />
+            <th className="px-3 py-3" aria-label="Action" />
           </tr>
         </thead>
         <tbody>

@@ -313,16 +313,76 @@ function firstText(value: unknown): string {
   return toList(value, ['name', 'title', 'value'])[0] || '';
 }
 
-/** First uploaded degree certificate on the record. */
-function firstDegreeDocument(value: unknown): string {
-  if (!Array.isArray(value)) return fileUrl(value);
-  for (const entry of value) {
-    const row = asEntity(entry);
-    if (!row) continue;
-    const document = fileUrl(row.document ?? row.file ?? row.certificate);
-    if (document) return document;
+/** Every uploaded degree certificate on the record. */
+function degreeDocuments(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    const single = fileUrl(value);
+    return single ? [single] : [];
   }
-  return '';
+  return value
+    .map((entry) => {
+      const row = asEntity(entry);
+      if (!row) return '';
+      return fileUrl(row.document ?? row.file ?? row.certificate ?? row.degreeCertificate);
+    })
+    .filter(Boolean);
+}
+
+const PRO_PLAN_TOKENS = /PRO|PAID|PREMIUM|ANNUAL|SUBSCRIPTION/i;
+
+/**
+ * Reads the many shapes the backend has used for the Pro-plan flag
+ * (`payingUser`, nested plan/subscription objects, plan names, etc.).
+ */
+function payingFlag(...values: unknown[]): boolean {
+  for (const value of values) {
+    if (value === true) return true;
+    if (typeof value === 'number' && value === 1) return true;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) continue;
+      if (/^(true|1|yes)$/i.test(trimmed)) return true;
+      if (PRO_PLAN_TOKENS.test(trimmed)) return true;
+      continue;
+    }
+    const record = asEntity(value);
+    if (!record) continue;
+    if (record.payingUser === true || record.isPaid === true || record.paid === true) return true;
+    const label = text(record.name ?? record.code ?? record.slug ?? record.plan ?? record.type);
+    if (label && PRO_PLAN_TOKENS.test(label)) return true;
+  }
+  return false;
+}
+
+function isPayingUser(row: Entity, outer: Entity, user: Entity): boolean {
+  return payingFlag(
+    row.payingUser,
+    row.isPayingUser,
+    row.isPaid,
+    row.paid,
+    row.plan,
+    row.subscription,
+    row.subscriptionPlan,
+    row.planType,
+    outer.payingUser,
+    outer.plan,
+    outer.subscription,
+    user.payingUser,
+    user.plan,
+    user.subscription,
+  );
+}
+
+function mapMedia(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry) => {
+      if (typeof entry === 'string') return fileUrl(entry);
+      const row = asEntity(entry);
+      if (!row) return '';
+      return fileUrl(row.mediaFile ?? row.url ?? row.file ?? row.document);
+    })
+    .filter(Boolean);
 }
 
 function mapScientist(record: unknown): AdminScientist {
@@ -337,7 +397,17 @@ function mapScientist(record: unknown): AdminScientist {
   const rawHighlights = asEntity(row.highlights) ?? {};
   const start = text(rawHighlights.startHours ?? row.startHours);
   const end = text(rawHighlights.endHours ?? row.endHours);
-  const submitted = formatDateParts(row.createdAt ?? row.submittedAt ?? row.created_at);
+  // Submitted-On must reflect the review submission, never the draft save date.
+  const submittedRaw =
+    row.submittedAt ??
+    row.submittedOn ??
+    row.submitted_at ??
+    row.submittedDate ??
+    row.submitted_on ??
+    row.reviewSubmittedAt ??
+    row.createdAt ??
+    row.created_at;
+  const submitted = formatDateParts(submittedRaw);
   const reviewer = asEntity(row.reviewer);
   const user = asEntity(row.submitter) ?? asEntity(row.user) ?? asEntity(row.innovator) ?? {};
   const profile = asEntity(row.profile) ?? {};
@@ -350,14 +420,20 @@ function mapScientist(record: unknown): AdminScientist {
   const profileImage = fileUrl(row.profileImage ?? profile.displayPhoto ?? row.image) || '';
   const backgroundImage = fileUrl(row.backgroundImage ?? row.background) || '';
   const image = profileImage || FALLBACK_IMAGE;
-  const payingUser = row.payingUser === true;
+  const payingUser = isPayingUser(row, outer, user);
   const rawStatus = text(row.status).toUpperCase();
   const pendingUpdate = row.pendingUpdate === true || row.hasPendingUpdate === true || rawStatus.includes('UPDATE');
+  const rawTitle = text(row.title ?? row.honorific ?? row.titlePrefix ?? row.salutation);
+  const knownTitles = ['Mr.', 'Ms.', 'Mrs.', 'Engr.', 'Dr.', 'Prof.'];
+  const honorific = knownTitles.find((item) => item.toLowerCase() === rawTitle.toLowerCase())
+    ?? text(row.honorific ?? row.titlePrefix ?? row.salutation);
+  const degreeDocs = degreeDocuments(row.degrees);
 
   return {
     id: text(row.id ?? row._id ?? row.scientistListingId ?? row.listingId),
     name: name || 'Scientist / Technologist',
     title: profession || field || 'Scientist / Technologist',
+    honorific: honorific || undefined,
     field,
     professions,
     degrees,
@@ -373,7 +449,7 @@ function mapScientist(record: unknown): AdminScientist {
       text(row.submitterEmail ?? row.submittedByEmail ?? row.email),
     submittedOn: submitted.date,
     submittedTime: submitted.time,
-    createdAt: text(row.createdAt ?? row.submittedAt ?? row.created_at) || undefined,
+    createdAt: text(row.createdAt ?? row.created_at) || undefined,
     rawStatus: rawStatus || undefined,
     publishedBy: reviewer
       ? [text(reviewer.firstName), text(reviewer.lastName)].filter(Boolean).join(' ')
@@ -394,7 +470,9 @@ function mapScientist(record: unknown): AdminScientist {
     email: text(row.email ?? contact.email ?? user.email ?? profile.email),
     website: text(row.website ?? contact.website ?? profile.website ?? user.website),
     services,
-    degreeDocument: firstDegreeDocument(row.degrees) || undefined,
+    degreeDocument: degreeDocs[0] || undefined,
+    degreeDocuments: degreeDocs,
+    media: mapMedia(row.media ?? row.gallery),
     scopes: toList(row.scopes, ['scope', 'name', 'value']),
     serviceCost: mapServiceCosts(row),
     otherFees: mapOtherFees(row),
@@ -402,7 +480,7 @@ function mapScientist(record: unknown): AdminScientist {
     policies: toList(row.policies, ['policy', 'name', 'value']),
     achievements: mapAchievements(row),
     socials: mapSocials(row),
-    reason: text(row.reasonForRejection ?? row.reason ?? row.rejectionReason),
+    reason: text(row.unpublishReason ?? row.reasonForRejection ?? row.reason ?? row.rejectionReason),
     highlights: {
       responseTime: text(rawHighlights.responseTime ?? row.responseTime),
       workDays: toList(rawHighlights.workDays ?? row.workDays, ['day', 'name', 'value']),

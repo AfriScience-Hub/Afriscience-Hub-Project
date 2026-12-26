@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/app/context/AuthContext';
@@ -23,6 +23,7 @@ import {
   createScientistDraft,
   fetchScientistListing,
   fetchScientistPrice,
+  resolveOrCreateScientistProfession,
   submitScientistListing,
   updateScientistListing,
   upgradeScientistListing,
@@ -33,7 +34,7 @@ import type { ProfessionalDetails, ProfessionalHighlight, ScientistContact, Scie
 
 export const MAX_BIO_WORDS = 1000;
 
-const EMPTY_PROFILE: ScientistProfile = { profileImage: null, backgroundImage: null, name: '', country: '', stateRegion: '', bio: '' };
+const EMPTY_PROFILE: ScientistProfile = { profileImage: null, backgroundImage: null, title: '', name: '', country: '', stateRegion: '', bio: '' };
 const EMPTY_DETAILS: ProfessionalDetails = { field: '', professions: [], professionOther: '', degree: '', degreeCertificate: '', services: [] };
 const EMPTY_FEES: ScientistFees = { serviceCosts: {}, otherCharges: [] };
 const EMPTY_CONTACT: ScientistContact = {
@@ -92,6 +93,8 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
   const [savedDraftId, setSavedDraftId] = useState<string | null>(draftId ?? null);
   /** Payload captured when the record was loaded, used to PATCH only edits. */
   const [baselinePayload, setBaselinePayload] = useState<ScientistPayload | null>(null);
+  /** Custom "Other" professions already created/looked up during this session. */
+  const createdProfessionsRef = useRef<Record<string, string>>({});
 
   useEffect(() => { dispatch(fetchFullProfile()); }, [dispatch]);
 
@@ -115,8 +118,9 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
   }
 
   /** Builds the API payload from form state without touching files. */
-  const buildPayloadFrom = (source: PayloadSource): ScientistPayload =>
+  const buildPayloadFrom = (source: PayloadSource, otherProfessionId?: string): ScientistPayload =>
     buildScientistPayload({
+      title: source.profile.title,
       name: source.profile.name,
       bio: limitWords(source.profile.bio, MAX_BIO_WORDS),
       country: source.profile.country,
@@ -125,6 +129,7 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
       backgroundImage: source.profile.backgroundImage,
       professionNames: source.details.professions,
       professionOther: source.details.professionOther,
+      otherProfessionId,
       serviceNames: source.details.services,
       degreeName: source.details.degree,
       degreeCertificate: source.details.degreeCertificate,
@@ -208,7 +213,17 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
   }, [record, options, prefilled, upgrade]);
 
   const professionCount = details.professions.length;
-  const isAfrican = AFRICAN_COUNTRIES.includes(profile.country);
+  const normalizeCountry = (value: string) =>
+    value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const africanNameSet = new Set(AFRICAN_COUNTRIES.map(normalizeCountry));
+  /** Alternate spellings used by the country dropdown. */
+  const AFRICAN_ALIASES = ['ivory coast', 'cote divoire', 'sao tome and principe', 'drc', 'dr congo', 'democratic republic of the congo'];
+  const isAfricanCountry = (value: string) => {
+    const key = normalizeCountry(value);
+    if (!key) return false;
+    return africanNameSet.has(key) || AFRICAN_ALIASES.includes(key);
+  };
+  const isAfrican = isAfricanCountry(profile.country);
   const priceType = professionCount > 1 ? 'MULTIPLE' : 'SINGLE';
 
   useEffect(() => {
@@ -241,6 +256,7 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
 
   const requiredError = (): string | null => {
     if (bioWords > MAX_BIO_WORDS) return `Bio must be a maximum of ${MAX_BIO_WORDS} words`;
+    if (!profile.title.trim()) return 'Please select your Title';
     if (!profile.name.trim() || !profile.country) return 'Please fill in your Name and Country';
     if (!profile.bio.trim()) return 'Please add a short bio';
     if (!details.field) return 'Please select a Field';
@@ -359,6 +375,33 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
       throw new Error(friendlyErrorMessage(error));
     }
 
+    // Resolve the custom "Other" profession to its profession id (creating the
+    // option under the selected field when it does not exist yet).
+    let otherProfessionId: string | undefined;
+    const otherName = details.professionOther.trim();
+    if (details.professions.includes('Other') && otherName) {
+      const field = options.fields.find((f) => f.name === details.field);
+      const cached = createdProfessionsRef.current;
+      try {
+        otherProfessionId = await resolveOrCreateScientistProfession(
+          otherName,
+          field?.id || '',
+          options.professions,
+        );
+        if (!otherProfessionId) {
+          const key = otherName.toLowerCase();
+          const cachedEntry = Object.entries(cached).find(([name]) => name.toLowerCase() === key);
+          otherProfessionId = cachedEntry?.[1];
+        }
+        if (otherProfessionId) cached[otherName] = otherProfessionId;
+      } catch {
+        const key = otherName.toLowerCase();
+        otherProfessionId =
+          options.professions.find((p) => p.name.trim().toLowerCase() === key)?.id ||
+          Object.entries(cached).find(([name]) => name.toLowerCase() === key)?.[1];
+      }
+    }
+
     return buildPayloadFrom({
       profile: {
         ...profile,
@@ -380,19 +423,21 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
       highlight,
       media: finalMedia,
       contact,
-    });
+    }, otherProfessionId);
   };
 
   /**
    * PATCHes only the fields that differ from the loaded record. Updates the
    * baseline so a second save doesn't re-send the same values.
    */
-  const persistChanges = async (id: string, payload: ScientistPayload) => {
+  const persistChanges = async (id: string, payload: ScientistPayload): Promise<boolean> => {
     const changes = baselinePayload ? diffPayload(baselinePayload, payload) : payload;
-    if (Object.keys(changes).length > 0) {
+    const changed = Object.keys(changes).length > 0;
+    if (changed) {
       await updateScientistListing(id, changes as Partial<ScientistPayload>);
     }
     setBaselinePayload(payload);
+    return changed;
   };
 
   const handleSubmit = () => {
@@ -412,8 +457,13 @@ export function useScientistListingForm({ listingId, draftId, upgrade = false }:
         await persistChanges(savedDraftId, payload);
         await submitScientistListing(savedDraftId, isPaid);
       } else if (listingId) {
-        await persistChanges(listingId, payload);
+        const changed = await persistChanges(listingId, payload);
+        const isApprovedRecord = statusKind(editStatus) === 'approved';
         if (upgrade && isPaid) await upgradeScientistListing(listingId);
+        // Edits to a published listing go back to the admin review queue.
+        if (isApprovedRecord && changed) {
+          await updateScientistListing(listingId, { status: 'PENDING_UPDATE' });
+        }
       } else {
         const created: any = await createScientistDraft(payload);
         const id = created?.id ?? created?._id ?? created?.listingId ?? created?.listing?.id;

@@ -98,6 +98,22 @@ export default function ScientistProfileSection({ profile, onChange, approvedEdi
         </div>
 
         <div>
+          <label className="block text-sm font-medium text-neutral-black mb-1">Title <span className="text-red-500">*</span></label>
+          <p className="mb-2 text-xs text-neutral-gray-medium">Select the scientist/technologist title</p>
+          <select
+            value={profile.title}
+            onChange={(e) => onChange({ title: e.target.value })}
+            className={`${inputClass} cursor-pointer`}
+            disabled={approvedEditMode}
+          >
+            <option value="">Select Title</option>
+            {['Mr.', 'Ms.', 'Mrs.', 'Engr.', 'Dr.', 'Prof.'].map((title) => (
+              <option key={title} value={title}>{title}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
           <label className="block text-sm font-medium text-neutral-black mb-1">Name <span className="text-red-500">*</span></label>
           <p className="mb-2 text-xs text-neutral-gray-medium">Enter the full name of the scientist/technologist</p>
           <input type="text" value={profile.name} onChange={(e) => onChange({ name: e.target.value })} className={inputClass} placeholder="Enter full name" disabled={approvedEditMode} />

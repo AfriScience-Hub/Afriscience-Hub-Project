@@ -1,60 +1,63 @@
 import { LayoutDashboard, User, ListChecks, UploadCloud, Briefcase, MessageCircle, FileText, Bell, Star, ShieldCheck, Settings, Eye, ThumbsUp, Share2, Clock, ArrowUpRight, CalendarCheck, Users, Trophy, Award, HandCoins, Archive, ClipboardList, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-export type SidebarTab = 'overview' | 'profile' | 'listings' | 'upload' | 'messages' | 'invoices' | 'payout' | 'notifications' | 'reviews' | 'verification' | 'settings' | 'donations' | 'archive' | 'awards' | 'submissions';
+export type SidebarTab = 'overview' | 'profile' | 'listings' | 'upload' | 'services' | 'messages' | 'invoices' | 'payout' | 'notifications' | 'reviews' | 'verification' | 'settings' | 'donations' | 'archive' | 'awards' | 'submissions';
 
 export const SIDEBAR_ITEMS: { key: SidebarTab; label: string; icon: LucideIcon }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'profile', label: 'My Profile', icon: User },
-  { key: 'listings', label: 'My Listings', icon: ListChecks },
-  { key: 'upload', label: 'Upload New Listing', icon: UploadCloud },
-  { key: 'submissions', label: 'Submissions', icon: ClipboardList },
+  { key: 'profile', label: 'My profile', icon: User },
+  { key: 'notifications', label: 'Notifications', icon: Bell },
   { key: 'messages', label: 'Messages', icon: MessageCircle },
   { key: 'invoices', label: 'Invoices', icon: FileText },
-  { key: 'payout', label: 'Payout', icon: Wallet },
-  { key: 'notifications', label: 'Notifications', icon: Bell },
-  { key: 'reviews', label: 'Reviews', icon: Star },
-  { key: 'verification', label: 'Verification Status', icon: ShieldCheck },
-  { key: 'settings', label: 'Settings', icon: Settings },
-  { key: 'donations', label: 'Donations', icon: HandCoins },
+  { key: 'services', label: 'Services', icon: Briefcase },
+  { key: 'listings', label: 'My Listings', icon: ListChecks },
+  { key: 'upload', label: 'Upload new Listings', icon: UploadCloud },
+  { key: 'submissions', label: 'Submissions', icon: ClipboardList },
   { key: 'archive', label: 'Archive', icon: Archive },
+  { key: 'verification', label: 'Verification Status', icon: ShieldCheck },
+  { key: 'reviews', label: 'Reviews', icon: Star },
+  { key: 'payout', label: 'Payouts', icon: Wallet },
+  { key: 'donations', label: 'Donations', icon: HandCoins },
   { key: 'awards', label: 'Awards', icon: Award },
+  { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export const TAB_TO_PATH: Record<SidebarTab, string> = {
   overview: '/dashboard/overview',
   profile: '/dashboard/my-profile',
+  notifications: '/dashboard/notifications',
+  messages: '/dashboard/messages',
+  invoices: '/dashboard/invoices',
+  services: '/dashboard/my-services',
   listings: '/dashboard/my-listings',
   upload: '/dashboard/upload-new-listing',
   submissions: '/dashboard/submissions',
-  messages: '/dashboard/messages',
-  invoices: '/dashboard/invoices',
-  payout: '/dashboard/payout',
-  notifications: '/dashboard/notifications',
-  reviews: '/dashboard/reviews',
-  verification: '/dashboard/verification-status',
-  settings: '/dashboard/settings',
-  donations: '/dashboard/donations',
   archive: '/dashboard/archive',
+  verification: '/dashboard/verification-status',
+  reviews: '/dashboard/reviews',
+  payout: '/dashboard/payout',
+  donations: '/dashboard/donations',
   awards: '/dashboard/awards',
+  settings: '/dashboard/settings',
 };
 
 export const PATH_TO_TAB: Record<string, SidebarTab> = {
   '/dashboard/overview': 'overview',
   '/dashboard/my-profile': 'profile',
+  '/dashboard/notifications': 'notifications',
+  '/dashboard/messages': 'messages',
+  '/dashboard/invoices': 'invoices',
+  '/dashboard/my-services': 'services',
   '/dashboard/my-listings': 'listings',
   '/dashboard/upload-new-listing': 'upload',
   '/dashboard/submissions': 'submissions',
-  '/dashboard/messages': 'messages',
-  '/dashboard/invoices': 'invoices',
-  '/dashboard/payout': 'payout',
-  '/dashboard/notifications': 'notifications',
-  '/dashboard/reviews': 'reviews',
-  '/dashboard/verification-status': 'verification',
-  '/dashboard/settings': 'settings',
-  '/dashboard/donations': 'donations',
   '/dashboard/archive': 'archive',
+  '/dashboard/verification-status': 'verification',
+  '/dashboard/reviews': 'reviews',
+  '/dashboard/payout': 'payout',
+  '/dashboard/donations': 'donations',
   '/dashboard/awards': 'awards',
+  '/dashboard/settings': 'settings',
 };
 
 export const SUMMARY_CARDS = [
@@ -184,6 +187,22 @@ export const MOCK_REVIEWS: Review[] = [
 export const COST_RANGES = [
   '₦10 – ₦50', '₦50 – ₦100', '₦100 – ₦150', '₦150 – ₦200',
   '₦200 – ₦500', '₦500 – ₦1,000', '₦1,000+'
+];
+
+export interface Service {
+  id: string;
+  name: string;
+  description: string;
+  costRange: string;
+  status: 'Active' | 'Draft';
+  bookings: number;
+  views: number;
+}
+
+export const MOCK_SERVICES: Service[] = [
+  { id: '1', name: 'Solar Irrigation Consultation', description: 'Expert advice on solar-powered irrigation systems for African farms.', costRange: '₦100 – ₦150', status: 'Active', bookings: 12, views: 340 },
+  { id: '2', name: 'AgriTech Workshop Training', description: 'Hands-on training sessions for modern agricultural technology adoption.', costRange: '₦150 – ₦200', status: 'Active', bookings: 8, views: 215 },
+  { id: '3', name: 'Innovation Mentorship Program', description: 'One-on-one mentorship for aspiring innovators and entrepreneurs.', costRange: '₦50 – ₦100', status: 'Draft', bookings: 0, views: 45 },
 ];
 
 export interface Donation {

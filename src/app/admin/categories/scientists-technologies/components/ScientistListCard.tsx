@@ -43,7 +43,14 @@ export default function ScientistListCard({ title, viewHref, rows, valueLabel }:
                 <p className="text-[9px] text-neutral-gray-medium truncate">{row.meta}</p>
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-[10px] font-bold text-neutral-black">{row.value}</p>
+                {valueLabel === 'Rating' ? (
+                  <p className="text-[10px] font-bold text-amber-500 whitespace-nowrap">
+                    {row.value.replace(/\s*★\s*$/, '')}
+                    <span className="ml-0.5 text-amber-500">★</span>
+                  </p>
+                ) : (
+                  <p className="text-[10px] font-bold text-neutral-black">{row.value}</p>
+                )}
                 <p className="text-[8px] text-neutral-gray-medium">{valueLabel}</p>
               </div>
             </div>

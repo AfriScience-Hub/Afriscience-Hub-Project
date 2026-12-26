@@ -22,6 +22,19 @@ export interface UserInnovation {
   payingUser: boolean;
   /** True when the platform has verified the innovation. */
   isVerified: boolean;
+  /** Admin message explaining why a submission was rejected. */
+  rejectionReason: string;
+}
+
+function rejectionReasonOf(item: any): string {
+  const value =
+    item.reasonForRejection ??
+    item.rejectionReason ??
+    item.reason ??
+    item.unpublishReason ??
+    item.rejectionMessage ??
+    '';
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 /**
@@ -54,6 +67,7 @@ export async function fetchUserInnovations(): Promise<UserInnovation[]> {
           : null,
       payingUser: item.payingUser === true,
       isVerified: item.isVerified === true,
+      rejectionReason: rejectionReasonOf(item),
     };
   });
 
@@ -77,6 +91,7 @@ export async function fetchUserInnovations(): Promise<UserInnovation[]> {
           : null,
       payingUser: item.payingUser === true,
       isVerified: item.isVerified === true,
+      rejectionReason: rejectionReasonOf(item),
     };
   });
 

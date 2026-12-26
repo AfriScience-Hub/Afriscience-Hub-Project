@@ -379,15 +379,17 @@ export function useScientistOptions() {
 
   /**
    * Persists the two prices and the additional charge for one region. Values
-   * arrive exactly as typed (no /100 or *100 conversion); existing records are
-   * PATCHed by id, missing ones are POSTed. The location is preset by the side
-   * whose button was clicked, so the modal never needs a location picker.
+   * arrive in the smallest unit (PriceSideDialog converts typed major units
+   * with priceToStorage); existing records are PATCHed by id, missing ones are
+   * POSTed. When only the additional charge is changed, existing records for
+   * the region are PATCHed.
    */
   const handleSidePriceSave = async (
     side: PriceSide,
     values: { one?: string; twoOrMore?: string; extraCharge?: string },
   ) => {
     const isAfrican = side === 'african';
+    const extraProvided = values.extraCharge !== undefined;
     const extraRaw = values.extraCharge?.trim();
     const parsedExtra = extraRaw ? Number(extraRaw) : 0;
     const extraCharge = Number.isFinite(parsedExtra) ? parsedExtra : 0;
@@ -396,22 +398,36 @@ export function useScientistOptions() {
       { key: isAfrican ? 'africaTwoOrMore' : 'nonAfricaTwoOrMore', type: 'MULTIPLE', value: values.twoOrMore },
     ];
 
+    const hasPriceValue = entries.some(({ value }) => value !== undefined && value !== '');
+    if (!hasPriceValue && !extraProvided) return;
+
     await Promise.all(
       entries.map(async ({ key, type, value }) => {
-        if (value === undefined || value === '') return;
-        const amount = Number(value);
-        if (!Number.isFinite(amount)) return;
-
+        const hasValue = value !== undefined && value !== '';
+        const amount = hasValue ? Number(value) : NaN;
         const id = priceIds[key];
-        if (id) {
-          await api.patch(`/scientists/prices/${id}`, { price: amount, extraCharge });
-        } else {
-          await api.post('/scientists/prices', {
-            location: isAfrican ? 'AFRICAN' : 'NON-AFRICAN',
-            type,
-            price: amount,
-            extraCharge,
-          });
+
+        if (hasValue && Number.isFinite(amount)) {
+          if (id) {
+            await api.patch(`/scientists/prices/${id}`, {
+              price: amount,
+              ...(extraProvided ? { extraCharge } : {}),
+            });
+          } else {
+            await api.post('/scientists/prices', {
+              location: isAfrican ? 'AFRICAN' : 'NON-AFRICAN',
+              type,
+              price: amount,
+              ...(extraProvided ? { extraCharge } : {}),
+            });
+          }
+          return;
+        }
+
+        // Price cell left blank but the extra charge changed: update the
+        // existing record so the new charge takes effect.
+        if (extraProvided && id) {
+          await api.patch(`/scientists/prices/${id}`, { extraCharge });
         }
       }),
     );

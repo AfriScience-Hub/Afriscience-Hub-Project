@@ -36,10 +36,15 @@ export interface Achievement {
   year?: string;
 }
 
+export const SCIENTIST_TITLES = ['Mr.', 'Ms.', 'Mrs.', 'Engr.', 'Dr.', 'Prof.'] as const;
+export type ScientistTitle = (typeof SCIENTIST_TITLES)[number];
+
 export interface AdminScientist {
   id: string;
   name: string;
   title: string;
+  /** Honorific selected in the listing form (Mr., Dr., Prof. ...). */
+  honorific?: string;
   field: string;
   professions: string[];
   degrees: string[];
@@ -82,6 +87,10 @@ export interface AdminScientist {
   services: string[];
   /** Uploaded degree certificate, when the API returns one. */
   degreeDocument?: string;
+  /** Every uploaded degree certificate on the listing. */
+  degreeDocuments?: string[];
+  /** Gallery media uploaded with the listing. */
+  media?: string[];
   scopes: string[];
   serviceCost: ServiceCost[];
   otherFees: OtherFee[];

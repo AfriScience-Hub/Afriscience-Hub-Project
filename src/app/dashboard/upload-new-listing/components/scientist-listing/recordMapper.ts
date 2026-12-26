@@ -92,10 +92,11 @@ function fileLabel(value: string): string {
   }
 }
 
-function mapProfessions(item: Entity, lookup: Lookup): string[] {
+function mapProfessions(item: Entity, lookup: Lookup, fieldName: string): { names: string[]; other: string } {
   const raw = item.professions;
+  let names: string[] = [];
   if (Array.isArray(raw) && raw.length) {
-    return raw
+    names = raw
       .map((entry) => {
         const record = asEntity(entry);
         const nested = asEntity(record?.profession);
@@ -107,9 +108,37 @@ function mapProfessions(item: Entity, lookup: Lookup): string[] {
         return name;
       })
       .filter(Boolean);
+  } else {
+    const ids = stringList(item.professionIds, ['id', 'professionId']);
+    names = ids.map((id) => resolveName(lookup.professions, id)).filter(Boolean);
   }
-  const ids = stringList(item.professionIds, ['id', 'professionId']);
-  return ids.map((id) => resolveName(lookup.professions, id)).filter(Boolean);
+
+  // A custom "Other" profession is stored as a regular profession option. When
+  // its name is not in the selected field's profession options, map it back to
+  // "Other" and surface the custom text in the professionOther input.
+  const fieldOption = lookup.fields.find((f) => f.name === fieldName);
+  const available = new Set(
+    lookup.professions
+      .filter((p) => (fieldOption ? p.fieldId === fieldOption.id || p.fieldName === fieldOption.name : true))
+      .map((p) => p.name.trim().toLowerCase()),
+  );
+  const explicitOther = text(item.professionOther ?? item.otherProfession ?? item.customProfession).trim();
+  let other = '';
+  const mapped: string[] = [];
+  for (const name of names) {
+    const known = available.size === 0 || available.has(name.trim().toLowerCase());
+    if (known) {
+      if (!mapped.includes(name)) mapped.push(name);
+      continue;
+    }
+    if (!other) other = name;
+    if (!mapped.includes('Other')) mapped.push('Other');
+  }
+  if (explicitOther) {
+    if (!mapped.includes('Other')) mapped.push('Other');
+    other = explicitOther;
+  }
+  return { names: mapped, other };
 }
 
 function mapServices(item: Entity, lookup: Lookup): string[] {
@@ -229,7 +258,7 @@ function mapMedia(raw: unknown): MediaItem[] {
   return raw
     .map((entry) => {
       const record = asEntity(entry);
-      const value = typeof entry === 'string' ? entry : text(record?.mediaFile ?? record?.url ?? record?.file);
+      const value = typeof entry === 'string' ? entry : text(record?.mediaFile ?? record?.document ?? record?.url ?? record?.file);
       if (!value) return null;
       const key = toStorageKey(value);
       return {
@@ -292,7 +321,6 @@ function mapSocials(raw: unknown): ScientistContact['socials'] {
 /** Maps a scientist listing response into the form's state shape. */
 export function mapScientistRecord(item: unknown, lookup: Lookup): MappedScientistRecord {
   const record = asEntity(item) ?? {};
-  const professionNames = mapProfessions(record, lookup);
   const serviceNames = mapServices(record, lookup);
   const degree = mapDegree(record, lookup);
 
@@ -301,6 +329,7 @@ export function mapScientistRecord(item: unknown, lookup: Lookup): MappedScienti
     backgroundImage: normalizeFileSrc(text(record.backgroundImage ?? record.background ?? record.coverImage)) || null,
     profileImageFile: null,
     backgroundImageFile: null,
+    title: text(record.title ?? record.honorific ?? record.titlePrefix ?? record.salutation),
     name: text(record.name ?? record.fullName),
     country: text(record.country),
     stateRegion: text(record.state ?? record.stateRegion),
@@ -313,10 +342,11 @@ export function mapScientistRecord(item: unknown, lookup: Lookup): MappedScienti
     pick(record.field, ['name', 'title', 'value']) ||
     resolveName(lookup.fields, text(fieldEntry?.fieldId ?? record.fieldId));
 
+  const professionMapping = mapProfessions(record, lookup, fieldName);
   const details: ProfessionalDetails = {
     field: fieldName,
-    professions: professionNames,
-    professionOther: '',
+    professions: professionMapping.names,
+    professionOther: professionMapping.other,
     degree: degree.degree,
     degreeCertificate: degree.document,
     degreeCertificateFile: null,

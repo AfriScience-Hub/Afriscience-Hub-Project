@@ -32,6 +32,7 @@ export default function ScientistSubmissionsPage() {
   const [tab, setTab] = useState<TabId>('all');
   const [search, setSearch] = useState('');
   const [fieldFilter, setFieldFilter] = useState('All Fields');
+  const [professionFilter, setProfessionFilter] = useState('All Professions');
   const [countryFilter, setCountryFilter] = useState('All Countries');
   const [degreeFilter, setDegreeFilter] = useState('All Degrees');
   const [serviceFilter, setServiceFilter] = useState('All Services');
@@ -63,6 +64,7 @@ export default function ScientistSubmissionsPage() {
 
   const countries = useMemo(() => distinctOptions(records.map((r) => r.country)), [records]);
   const fields = useMemo(() => distinctOptions(records.map((r) => r.field)), [records]);
+  const professions = useMemo(() => distinctOptions(records.flatMap((r) => r.professions)), [records]);
   const degrees = useMemo(() => distinctOptions(records.flatMap((r) => r.degrees)), [records]);
   const services = useMemo(() => distinctOptions(records.flatMap((r) => r.services)), [records]);
 
@@ -73,6 +75,7 @@ export default function ScientistSubmissionsPage() {
       if (tab === 'rejected' && r.status !== 'Rejected') return false;
       if (search && !`${r.name} ${r.title} ${r.submitterEmail} ${r.country}`.toLowerCase().includes(search.toLowerCase())) return false;
       if (fieldFilter !== 'All Fields' && r.field !== fieldFilter) return false;
+      if (professionFilter !== 'All Professions' && !r.professions.includes(professionFilter)) return false;
       if (countryFilter !== 'All Countries' && r.country !== countryFilter) return false;
       if (degreeFilter !== 'All Degrees' && !r.degrees.includes(degreeFilter)) return false;
       if (serviceFilter !== 'All Services' && !r.services.includes(serviceFilter)) return false;
@@ -80,7 +83,7 @@ export default function ScientistSubmissionsPage() {
       return true;
     });
     return sort === 'Oldest First' ? [...rows].reverse() : rows;
-  }, [records, tab, search, fieldFilter, countryFilter, degreeFilter, serviceFilter, subscriptionFilter, sort]);
+  }, [records, tab, search, fieldFilter, professionFilter, countryFilter, degreeFilter, serviceFilter, subscriptionFilter, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paginated = filtered.slice((page - 1) * perPage, page * perPage);
@@ -169,15 +172,13 @@ export default function ScientistSubmissionsPage() {
           <ArrowLeft className="h-4 w-4" /> Back
         </Link>
       </div>
-
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard iconBg="bg-purple-100 text-purple-600" icon={<ShieldCheck className="h-4 w-4" />} label="Total Submissions" value={total} />
         <StatCard iconBg="bg-green-100 text-green-600" icon={<CheckCircle className="h-4 w-4" />} label="Approved" value={approved} />
         <StatCard iconBg="bg-amber-100 text-amber-600" icon={<Clock className="h-4 w-4" />} label="Pending Review" value={pending} />
         <StatCard iconBg="bg-red-100 text-red-600" icon={<XCircle className="h-4 w-4" />} label="Rejected" value={rejected} />
       </div>
-
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -192,9 +193,6 @@ export default function ScientistSubmissionsPage() {
             {t.label} ({t.count})
           </button>
         ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px] sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium" />
           <input
@@ -204,8 +202,14 @@ export default function ScientistSubmissionsPage() {
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs focus:ring-2 focus:ring-[#453DD8] outline-none"
           />
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5">
         <select value={fieldFilter} onChange={(e) => { setFieldFilter(e.target.value); setPage(1); }} className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none">
           <option>All Fields</option>{fields.map((f) => <option key={f}>{f}</option>)}
+        </select>
+        <select value={professionFilter} onChange={(e) => { setProfessionFilter(e.target.value); setPage(1); }} className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none">
+          <option>All Professions</option>{professions.map((p) => <option key={p}>{p}</option>)}
         </select>
         <select value={countryFilter} onChange={(e) => { setCountryFilter(e.target.value); setPage(1); }} className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none">
           <option>All Countries</option>{countries.map((c) => <option key={c}>{c}</option>)}
@@ -232,10 +236,10 @@ export default function ScientistSubmissionsPage() {
               <tr className="border-b border-neutral-gray-light bg-neutral-bg-light/60">
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Scientist</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Field</th>
+                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Profession</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Degree</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Services</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Subscription</th>
-                <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Profession</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Location</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Submitted By</th>
                 <th className="text-left px-3 py-2.5 text-xs font-semibold text-neutral-gray-medium">Submitted On</th>
@@ -253,7 +257,7 @@ export default function ScientistSubmissionsPage() {
                 </tr>
               )}
               {!loading && paginated.map((r) => (
-                <tr key={r.id} onClick={() => void openRecord(r)} className="border-b border-neutral-gray-light/60 last:border-0 hover:bg-neutral-bg-light/40 cursor-pointer">
+                <tr key={r.id} className="border-b border-neutral-gray-light/60 last:border-0 hover:bg-neutral-bg-light/40">
                   <td className="px-3 py-3">
                     <div className="flex gap-3 items-start max-w-[220px]">
                       <div className="relative h-10 w-10 rounded-lg overflow-hidden shrink-0 bg-brand-navy-900">
@@ -266,16 +270,16 @@ export default function ScientistSubmissionsPage() {
                     </div>
                   </td>
                   <td className="px-3 py-3"><span className="px-2 py-0.5 rounded text-[11px] font-medium bg-purple-50 text-purple-700 whitespace-nowrap">{r.field || '—'}</span></td>
+                  <td className="px-3 py-3 text-xs text-neutral-gray-dark max-w-[180px]">
+                    <p className="truncate">{r.professions[0] || '—'}</p>
+                    {r.professions.length > 1 && <p className="text-[11px] text-neutral-gray-medium">+{r.professions.length - 1} more</p>}
+                  </td>
                   <td className="px-3 py-3 text-xs text-neutral-gray-dark whitespace-nowrap">{r.degrees.join(', ') || '—'}</td>
                   <td className="px-3 py-3 text-xs text-neutral-gray-dark max-w-[180px]">
                     <p className="truncate">{r.services.slice(0, 2).join(', ') || '—'}</p>
                     {r.services.length > 2 && <p className="text-[11px] text-neutral-gray-medium">+{r.services.length - 2} more</p>}
                   </td>
                   <td className="px-3 py-3"><SubscriptionBadge payingUser={r.subscription === 'Pro Plan'} /></td>
-                  <td className="px-3 py-3 text-xs text-neutral-gray-dark max-w-[180px]">
-                    <p className="truncate">{r.professions[0] || '—'}</p>
-                    {r.professions.length > 1 && <p className="text-[11px] text-neutral-gray-medium">+{r.professions.length - 1} more</p>}
-                  </td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     <p className="text-xs text-neutral-gray-dark">{r.country || '—'}</p>
                     <p className="text-[11px] text-neutral-gray-medium">{r.city}</p>
@@ -298,7 +302,7 @@ export default function ScientistSubmissionsPage() {
                         ? <Loader2 className="h-4 w-4 animate-spin text-neutral-gray-dark" />
                         : <MoreVertical className="h-4 w-4 text-neutral-gray-dark" />}
                       items={[
-                        { label: 'View', icon: <Eye className="h-3.5 w-3.5" />, onClick: () => void openRecord(r) },
+                        { label: 'View Details', icon: <Eye className="h-3.5 w-3.5" />, onClick: () => void openRecord(r) },
                         ...(r.status === 'Pending Review' ? [
                           {
                             label: approvingId === r.id ? 'Approving...' : 'Approve',
@@ -334,7 +338,6 @@ export default function ScientistSubmissionsPage() {
           setSelected(updated);
         }}
       />
-
       <RejectScientistModal
         open={!!rejectingId}
         reason={rejectReason}
@@ -342,7 +345,6 @@ export default function ScientistSubmissionsPage() {
         onReason={setRejectReason}
         onCancel={() => { if (!rejectSaving) { setRejectingId(null); setRejectReason(''); } }}
         onConfirm={() => void confirmReject()}
-      />
-    </div>
+      /></div>
   );
 }

@@ -5,7 +5,6 @@ import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/app/components/ui/Button';
 import CurrencySelect from '../../CurrencySelect';
-import { ALL_CURRENCIES } from '../data';
 
 type TuitionEntry = { level: string; fee: string; currency: string };
 type OtherFeeEntry = { name: string; description: string; cost: string; currency: string };
@@ -100,9 +99,7 @@ export function OtherFeeList({ entries, onChange }: { entries: OtherFeeEntry[]; 
             <input type="text" value={entry.description} onChange={(e) => update(idx, { description: e.target.value })} className={inputClass} placeholder="Description (20 words max.)" />
             <div className="grid grid-cols-3 gap-2">
               <input type="text" value={entry.cost} onChange={(e) => update(idx, { cost: e.target.value })} className={`${inputClass} col-span-2`} placeholder="Cost" />
-              <select value={entry.currency} onChange={(e) => update(idx, { currency: e.target.value })} className={`${inputClass} cursor-pointer`}>
-                {ALL_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <CurrencySelect value={entry.currency} onChange={(currency) => update(idx, { currency })} className={inputClass} />
             </div>
           </div>
         </div>
@@ -113,9 +110,7 @@ export function OtherFeeList({ entries, onChange }: { entries: OtherFeeEntry[]; 
         <input type="text" value={draft.description} onChange={(e) => setDraft(prev => ({ ...prev, description: e.target.value }))} className={inputClass} placeholder="Description (20 words max.)" />
         <div className="grid grid-cols-3 gap-2">
           <input type="text" value={draft.cost} onChange={(e) => setDraft(prev => ({ ...prev, cost: e.target.value }))} className={`${inputClass} col-span-2`} placeholder="Cost" />
-          <select value={draft.currency} onChange={(e) => setDraft(prev => ({ ...prev, currency: e.target.value }))} className={`${inputClass} cursor-pointer`}>
-            {ALL_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
+          <CurrencySelect value={draft.currency} onChange={(currency) => setDraft(prev => ({ ...prev, currency }))} className={inputClass} />
         </div>
         <Button type="button" size="sm" className="bg-brand-red-600 hover:bg-brand-red-700 flex-shrink-0" onClick={add}>
           <Plus className="mr-1 h-4 w-4" /> Add

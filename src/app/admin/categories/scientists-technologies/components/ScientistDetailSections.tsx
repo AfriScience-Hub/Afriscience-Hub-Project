@@ -81,10 +81,17 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
   const showHighlights = highlights && (
     highlights.responseTime || highlights.workDays.length || highlights.startHours || highlights.endHours
   );
+  const degreeDocs = scientist.degreeDocuments?.length
+    ? scientist.degreeDocuments
+    : scientist.degreeDocument
+      ? [scientist.degreeDocument]
+      : [];
   const certificateItems = [
-    ...(scientist.degreeDocument
-      ? [{ id: 'degree-document', name: 'Degree Certificate', document: scientist.degreeDocument }]
-      : []),
+    ...degreeDocs.map((document, index) => ({
+      id: `degree-document-${index}`,
+      name: degreeDocs.length > 1 ? `Degree Certificate ${index + 1}` : 'Degree Certificate',
+      document,
+    })),
     ...scientist.certifications.map((c, index) => ({
       id: `certificate-${index}`,
       name: c.name,
@@ -93,6 +100,11 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
       document: c.document,
     })),
   ];
+  const mediaItems = (scientist.media ?? []).map((document, index) => ({
+    id: `media-${index}`,
+    name: `Media ${index + 1}`,
+    document,
+  }));
   const achievementItems = scientist.achievements.map((a, index) => ({
     id: `achievement-${index}`,
     name: a.title,
@@ -131,7 +143,8 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
 
           <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-neutral-gray-light">
             <Field label="Field" value={scientist.field} />
-            <Field label="Title" value={scientist.title} />
+            <Field label="Title" value={scientist.honorific} />
+            <Field label="Professional Title" value={scientist.title} />
             <Field label="Professions" value={scientist.professions} />
             <Field label="Degrees" value={scientist.degrees} />
             <Field label="Country" value={scientist.country} />
@@ -174,7 +187,7 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
           </div>
 
           <div className="space-y-3">
-            <SubHeading icon={Wrench}>Service Fees</SubHeading>
+            <SubHeading icon={Wrench}>Service Cost</SubHeading>
             {scientist.serviceCost.length === 0 ? (
               <p className="text-sm text-neutral-gray-medium">—</p>
             ) : (
@@ -221,14 +234,21 @@ export default function ScientistDetailSections({ scientist }: { scientist: Admi
           )}
 
           <div>
-            <SubHeading icon={Award}>Certificates</SubHeading>
+            <SubHeading icon={Award}>Certifications &amp; Degrees</SubHeading>
             <ScientistDocumentGallery items={certificateItems} />
           </div>
 
           <div>
-            <SubHeading icon={Award}>Achievements</SubHeading>
+            <SubHeading icon={Award}>Major Achievements &amp; Awards</SubHeading>
             <ScientistDocumentGallery items={achievementItems} />
           </div>
+
+          {mediaItems.length > 0 && (
+            <div>
+              <SubHeading icon={Microscope}>Media Gallery</SubHeading>
+              <ScientistDocumentGallery items={mediaItems} />
+            </div>
+          )}
 
           {showHighlights && highlights && (
             <div className="rounded-xl border border-neutral-gray-light bg-white p-4">
