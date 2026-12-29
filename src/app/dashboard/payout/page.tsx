@@ -16,6 +16,7 @@ import {
   type PayoutTransaction,
 } from './data';
 import { saveDispute } from '@/lib/payoutDisputes';
+import { saveCheckoutRequest } from '@/lib/checkoutLedger';
 import PayoutSummaryCards from './components/PayoutSummaryCards';
 import PayoutSearchBar from './components/PayoutSearchBar';
 import PayoutJobsTable from './components/PayoutJobsTable';
@@ -156,6 +157,27 @@ export default function PayoutPage() {
       ),
     );
     setTransactions((prev) => [transaction, ...prev]);
+
+    const firstJob = requestedJobs[0];
+    const providerName = user?.name || 'Service Provider';
+    saveCheckoutRequest({
+      id: transaction.id,
+      providerName,
+      providerEmail: user?.email || '',
+      category: firstJob?.listingCategory || 'Services',
+      method,
+      bankName: method === 'Bank Transfer' ? 'Bank account on file' : null,
+      accountName: providerName,
+      accountNumber: null,
+      amount: amounts.netAmount,
+      jobIds: transaction.jobIds,
+      jobTitle:
+        requestedJobs.length > 1 && firstJob
+          ? `${firstJob.jobTitle} +${requestedJobs.length - 1} more`
+          : firstJob?.jobTitle || 'Service job',
+      status: 'Pending',
+    });
+
     toast.success(
       `Checkout submitted! ${formatUsd(amounts.netAmount)} is queued for disbursement to ${method}.`,
     );

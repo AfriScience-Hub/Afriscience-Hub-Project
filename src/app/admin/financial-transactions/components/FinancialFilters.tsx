@@ -1,6 +1,7 @@
 'use client';
 
-import { Funnel, RotateCcw, Search } from 'lucide-react';
+import Link from 'next/link';
+import { ClipboardList, Funnel, RotateCcw, Search } from 'lucide-react';
 import {
   TRANSACTION_AREAS,
   TRANSACTION_STATUSES,
@@ -129,15 +130,23 @@ export default function FinancialFilters({
           Total Transactions:{' '}
           <span className="font-bold text-neutral-black">{resultCount.toLocaleString('en-US')}</span>
         </p>
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-gray-light bg-white px-3 py-1.5 text-[11px] font-semibold text-neutral-gray-dark transition-colors hover:bg-neutral-bg-light"
+        <div className="flex flex-wrap items-center gap-2">
+          {activeCount > 0 && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-gray-light bg-white px-3 py-1.5 text-[11px] font-semibold text-neutral-gray-dark transition-colors hover:bg-neutral-bg-light"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset filters
+            </button>
+          )}
+          <Link
+            href="/admin/financial-transactions/checkout-ledger"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-navy-900 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-navy-800"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Reset filters
-          </button>
-        )}
+            <ClipboardList className="h-3.5 w-3.5" /> Checkout Ledger
+          </Link>
+        </div>
       </div>
     </div>
   );
