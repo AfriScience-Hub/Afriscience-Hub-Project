@@ -11,6 +11,7 @@ interface SidebarProps {
   user: { name: string; email: string; avatar?: string };
   completion: { pct: number; checks: { label: string; done: boolean }[] };
   unreadCount: number;
+  reviewMandateCount: number;
   notificationFilter: string;
   isNotificationSubmenuOpen: boolean;
   setNotificationFilter: (filter: any) => void;
@@ -19,7 +20,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({
-  activeTab, onTabChange, user, completion, unreadCount,
+  activeTab, onTabChange, user, completion, unreadCount, reviewMandateCount,
   notificationFilter, isNotificationSubmenuOpen,
   setNotificationFilter, setIsNotificationSubmenuOpen, isSidebarOpen
 }: SidebarProps) {
@@ -108,6 +109,11 @@ export default function Sidebar({
                 >
                   <item.icon className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{item.label}</span>
+                  {item.key === 'reviews' && reviewMandateCount > 0 && (
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                      {reviewMandateCount}
+                    </span>
+                  )}
                   {item.key === 'upload' && (
                     <Plus className="ml-auto h-3.5 w-3.5 text-brand-red-600" />
                   )}

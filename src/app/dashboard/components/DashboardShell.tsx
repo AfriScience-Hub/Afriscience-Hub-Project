@@ -10,6 +10,7 @@ import { SIDEBAR_ITEMS, PATH_TO_TAB, TAB_TO_PATH, MOCK_NOTIFICATIONS, SidebarTab
 import { cn } from '@/lib/utils';
 import Sidebar from './Sidebar';
 import { Avatar } from '@/app/components/Avatar';
+import { usePendingMandates } from '../reviews/useReviewMandates';
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated } = useAuth();
@@ -19,6 +20,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const router = useRouter();
   const pathname = usePathname();
   const activeTab: SidebarTab = PATH_TO_TAB[pathname] || 'overview';
+  const pendingReviewMandates = usePendingMandates();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState<string>('all');
@@ -75,6 +77,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             user={user!}
             completion={completion}
             unreadCount={unreadCount}
+            reviewMandateCount={pendingReviewMandates.length}
             notificationFilter={notificationFilter}
             isNotificationSubmenuOpen={isNotificationSubmenuOpen}
             setNotificationFilter={setNotificationFilter}

@@ -12,6 +12,7 @@ export interface DisputeFormValues {
 interface DisputeFormModalProps {
   job: PayoutJob | null;
   serviceProvider: string;
+  disputedDate?: string;
   onClose: () => void;
   onSubmit: (job: PayoutJob, values: DisputeFormValues) => void;
 }
@@ -33,6 +34,7 @@ function countWords(value: string): number {
 export default function DisputeFormModal({
   job,
   serviceProvider,
+  disputedDate,
   onClose,
   onSubmit,
 }: DisputeFormModalProps) {
@@ -42,6 +44,14 @@ export default function DisputeFormModal({
   if (!job) return null;
 
   const words = countWords(reason);
+  const limitReached = words >= MAX_WORDS;
+
+  const handleReasonChange = (value: string) => {
+    // Once 100 words are reached, ignore any change that would add more words.
+    if (countWords(value) > MAX_WORDS) return;
+    setReason(value);
+    setError('');
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -58,14 +68,17 @@ export default function DisputeFormModal({
     setError('');
   };
 
+  const resolvedDisputedDate = disputedDate || new Date().toISOString().slice(0, 10);
+
   const autoFields: { label: string; value: string }[] = [
     { label: 'Invoice Title', value: job.jobTitle },
-    { label: 'Invoice No.', value: job.reference },
+    { label: 'Invoice ID', value: job.reference },
     { label: 'Name of Service Provider', value: serviceProvider },
     { label: 'Name of Client', value: job.clientName },
     { label: 'Start Date', value: formatDate(job.startDate) },
     { label: 'Deadline Date', value: formatDate(job.deadline) },
     { label: 'Completion Date', value: formatDate(job.completedDate) },
+    { label: 'Disputed Date', value: formatDate(resolvedDisputedDate) },
     { label: 'Job Price', value: formatUsd(job.price) },
   ];
 
@@ -114,19 +127,28 @@ export default function DisputeFormModal({
               <label className="text-xs font-bold text-neutral-black">
                 Dispute Reason <span className="text-brand-red-600">*</span>
               </label>
-              <span className={`text-[10px] font-semibold ${words > MAX_WORDS ? 'text-brand-red-600' : 'text-neutral-gray-medium'}`}>
-                {words}/{MAX_WORDS} words
+              <span
+                className={`text-[10px] font-semibold ${
+                  words > MAX_WORDS
+                    ? 'text-brand-red-600'
+                    : limitReached
+                      ? 'text-amber-600'
+                      : 'text-neutral-gray-medium'
+                }`}
+              >
+                {words}/{MAX_WORDS} words{limitReached ? ' • limit reached' : ''}
               </span>
             </div>
             <textarea
               rows={4}
               value={reason}
-              onChange={(event) => {
-                setReason(event.target.value);
-                setError('');
-              }}
+              onChange={(event) => handleReasonChange(event.target.value)}
               placeholder="Explain why you are disputing this payout (100 words max)..."
-              className="w-full resize-none rounded-xl border border-neutral-gray-light px-3.5 py-2.5 text-xs text-neutral-black outline-none focus:border-brand-navy-900 focus:ring-2 focus:ring-brand-navy-900/20"
+              className={`w-full resize-none rounded-xl border px-3.5 py-2.5 text-xs text-neutral-black outline-none focus:ring-2 ${
+                limitReached
+                  ? 'cursor-not-allowed border-amber-200 bg-amber-50/40 focus:border-amber-300 focus:ring-amber-200/40'
+                  : 'border-neutral-gray-light focus:border-brand-navy-900 focus:ring-brand-navy-900/20'
+              }`}
             />
           </div>
 

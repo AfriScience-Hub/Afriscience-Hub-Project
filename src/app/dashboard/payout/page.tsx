@@ -173,6 +173,7 @@ export default function PayoutPage() {
       startDate: job.startDate,
       deadlineDate: job.deadline,
       completionDate: job.completedDate || job.deadline,
+      disputedDate: new Date().toISOString().slice(0, 10),
       jobPrice: job.price,
       reason: values.reason,
       status: 'Pending Review',
@@ -322,6 +323,7 @@ export default function PayoutPage() {
       <DisputeFormModal
         job={disputeJob}
         serviceProvider={user?.name || 'Service Provider'}
+        disputedDate={new Date().toISOString().slice(0, 10)}
         onClose={() => setDisputeJob(null)}
         onSubmit={handleDisputeSubmit}
       />

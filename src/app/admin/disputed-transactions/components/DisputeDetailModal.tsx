@@ -30,6 +30,9 @@ export default function DisputeDetailModal({
     { label: 'Start Date', value: formatDate(dispute.startDate) },
     { label: 'Deadline Date', value: formatDate(dispute.deadlineDate) },
     { label: 'Completion Date', value: formatDate(dispute.completionDate) },
+    ...(dispute.disputedDate
+      ? [{ label: 'Disputed Date', value: formatDate(dispute.disputedDate) }]
+      : []),
     { label: 'Job Price', value: formatUsd(dispute.jobPrice) },
   ];
 

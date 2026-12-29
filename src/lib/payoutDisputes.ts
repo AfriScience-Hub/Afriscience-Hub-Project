@@ -8,6 +8,8 @@ export interface DisputeRecord {
   startDate: string;
   deadlineDate: string;
   completionDate: string;
+  /** Date the client disputed the completion notice (Services jobs). */
+  disputedDate?: string;
   jobPrice: number;
   reason: string;
   status: 'Pending Review' | 'Reviewed';
