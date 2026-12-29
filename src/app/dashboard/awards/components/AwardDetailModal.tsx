@@ -1,13 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import { MapPin, Calendar, Gift, ExternalLink, Play, ZoomIn, Download, X } from 'lucide-react';
-import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTwitter } from 'react-icons/fa';
+import { Gift, Play, ZoomIn, Download, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/app/components/ui/Button';
-import { getTypeColor, getTypeIcon, getPositionStyle, getPositionLabel, usesMedal, shouldHideSocialHandles, isHighTierSponsor } from '@/app/awards/data';
+import { getTypeColor, getTypeIcon, getPositionStyle, getPositionLabel, usesMedal, isHighTierSponsor } from '@/app/awards/data';
 import PreviewModal from '@/app/awards/components/PreviewModal';
-import { toast } from 'sonner';
 import { useState } from 'react';
 
 type AwardWinner = {
@@ -37,17 +34,34 @@ type AwardDetailModalProps = {
   onClose: () => void;
 };
 
-const PRIMARY_SECONDARY = ['Lower Primary', 'Upper Primary', 'Junior Secondary', 'Senior Secondary'];
+async function handleDownload(url: string, filename: string) {
+  const extension = url.match(/\.(png|jpe?g|webp|gif)(?:\?|$)/i)?.[1] || 'jpg';
+  const safeName = filename.includes('.') ? filename : `${filename}.${extension}`;
 
-function handleDownload(url: string, filename: string) {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.target = '_blank';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  toast.success(`${filename} download started`);
+  const triggerDownload = (href: string, openInNewTab = false) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = safeName;
+    if (openInNewTab) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  try {
+    const response = await fetch(url, { mode: 'cors' });
+    if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    triggerDownload(objectUrl);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+  } catch {
+    // Fallback for hosts that do not allow cross-origin downloads.
+    triggerDownload(url, true);
+  }
 }
 
 export default function AwardDetailModal({ award, onClose }: AwardDetailModalProps) {
@@ -61,7 +75,6 @@ export default function AwardDetailModal({ award, onClose }: AwardDetailModalPro
   const isSponsor = award.type === 'Sponsorships Award';
   const TypeIcon = getTypeIcon(award.type);
   const isMedal = usesMedal(award.type);
-  const hideSocial = shouldHideSocialHandles(award.category || '');
   const isVideoCompetition = award.competition === 'Afri \u2013 Anime' || award.competition === 'Afri \u2013 Presentations';
 
   const showMagazineFeature = isDonation && (award.donationAmount ?? 0) > 500;
@@ -143,8 +156,25 @@ export default function AwardDetailModal({ award, onClose }: AwardDetailModalPro
               <p className="text-xs font-bold uppercase tracking-wide text-[#ff3b30]">Honorary Awards</p>
               <div className="mt-3 grid grid-cols-3 gap-4">
                 {award.badgeImage && (
-                  <div className="flex flex-col items-center gap-2 p-3 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
+                  <div className="relative flex flex-col items-center gap-2 p-3 pt-10 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
                     <button
+                      type="button"
+                      onClick={() => setPreview({ title: isMedal ? 'Medal' : 'Badge', url: award.badgeImage! })}
+                      className="absolute left-2 top-2 cursor-pointer rounded-md p-1 text-amber-500 transition-colors hover:bg-amber-100"
+                      aria-label={`Preview ${isMedal ? 'medal' : 'badge'}`}
+                    >
+                      <ZoomIn className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(award.badgeImage!, isMedal ? 'Medal' : 'Badge')}
+                      className="absolute right-2 top-2 cursor-pointer rounded-md p-1 text-brand-navy-900 transition-colors hover:bg-brand-red-50 hover:text-brand-red-600"
+                      aria-label={`Download ${isMedal ? 'medal' : 'badge'}`}
+                    >
+                      <Download className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setPreview({ title: isMedal ? 'Medal' : 'Badge', url: award.badgeImage! })}
                       className="flex flex-col items-center gap-2 cursor-pointer"
                     >
@@ -153,14 +183,27 @@ export default function AwardDetailModal({ award, onClose }: AwardDetailModalPro
                       </div>
                       <span className="text-xs font-medium text-neutral-gray-dark">{isMedal ? 'Medal' : 'Badge'}</span>
                     </button>
-                    <div className="flex items-center gap-2">
-                      <ZoomIn className="h-4 w-4 text-amber-500 cursor-pointer" onClick={() => setPreview({ title: isMedal ? 'Medal' : 'Badge', url: award.badgeImage! })} />
-                      <Download className="h-4 w-4 text-brand-navy-900 cursor-pointer hover:text-brand-red-600 transition-colors" onClick={() => handleDownload(award.badgeImage!, isMedal ? 'Medal' : 'Badge')} />
-                    </div>
                   </div>
                 )}
-                <div className="flex flex-col items-center gap-2 p-3 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
+                <div className="relative flex flex-col items-center gap-2 p-3 pt-10 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
                   <button
+                    type="button"
+                    onClick={() => setPreview({ title: 'Certificate of Recognition', url: award.certificate })}
+                    className="absolute left-2 top-2 cursor-pointer rounded-md p-1 text-amber-500 transition-colors hover:bg-amber-100"
+                    aria-label="Preview certificate"
+                  >
+                    <ZoomIn className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownload(award.certificate, 'Certificate')}
+                    className="absolute right-2 top-2 cursor-pointer rounded-md p-1 text-brand-navy-900 transition-colors hover:bg-brand-red-50 hover:text-brand-red-600"
+                    aria-label="Download certificate"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setPreview({ title: 'Certificate of Recognition', url: award.certificate })}
                     className="flex flex-col items-center gap-2 cursor-pointer"
                   >
@@ -169,26 +212,35 @@ export default function AwardDetailModal({ award, onClose }: AwardDetailModalPro
                     </div>
                     <span className="text-xs font-medium text-neutral-gray-dark">Certificate</span>
                   </button>
-                  <div className="flex items-center gap-2">
-                    <ZoomIn className="h-4 w-4 text-amber-500 cursor-pointer" onClick={() => setPreview({ title: 'Certificate of Recognition', url: award.certificate })} />
-                    <Download className="h-4 w-4 text-brand-navy-900 cursor-pointer hover:text-brand-red-600 transition-colors" onClick={() => handleDownload(award.certificate, 'Certificate')} />
-                  </div>
                 </div>
                 {showAwardPresentation && award.awardPresentation && (
-                  <div className="flex flex-col items-center gap-2 p-3 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
+                  <div className="relative flex flex-col items-center gap-2 p-3 pt-10 rounded-xl border border-neutral-gray-light hover:border-amber-300 hover:bg-amber-50 transition-colors group">
                     <button
+                      type="button"
+                      onClick={() => setPreview({ title: 'Award Presentation', url: award.awardPresentation! })}
+                      className="absolute left-2 top-2 cursor-pointer rounded-md p-1 text-amber-500 transition-colors hover:bg-amber-100"
+                      aria-label="Preview award presentation"
+                    >
+                      <ZoomIn className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(award.awardPresentation!, 'Award_Presentation')}
+                      className="absolute right-2 top-2 cursor-pointer rounded-md p-1 text-brand-navy-900 transition-colors hover:bg-brand-red-50 hover:text-brand-red-600"
+                      aria-label="Download award presentation"
+                    >
+                      <Download className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setPreview({ title: 'Award Presentation', url: award.awardPresentation! })}
                       className="flex flex-col items-center gap-2 cursor-pointer"
                     >
                       <div className="relative w-20 h-20">
                         <Image src={award.awardPresentation} alt="Award Presentation" fill className="rounded object-cover group-hover:scale-110 transition-transform" />
                       </div>
-                      <span className="text-xs font-medium text-neutral-gray-dark">Presentation</span>
+                      <span className="text-xs font-medium text-neutral-gray-dark">Award Presentation</span>
                     </button>
-                    <div className="flex items-center gap-2">
-                      <ZoomIn className="h-4 w-4 text-amber-500 cursor-pointer" onClick={() => setPreview({ title: 'Award Presentation', url: award.awardPresentation! })} />
-                      <Download className="h-4 w-4 text-brand-navy-900 cursor-pointer hover:text-brand-red-600 transition-colors" onClick={() => handleDownload(award.awardPresentation!, 'Award_Presentation')} />
-                    </div>
                   </div>
                 )}
               </div>
@@ -207,45 +259,6 @@ export default function AwardDetailModal({ award, onClose }: AwardDetailModalPro
               </section>
             )}
 
-            <section className="rounded-lg border border-[#d9e1ec] p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#ff3b30]">
-                {award.competition === 'Afri \u2013 Presentations' && PRIMARY_SECONDARY.includes(award.category || '')
-                  ? 'Social Handles (Guardian)'
-                  : 'Social Handles'}
-              </p>
-              {hideSocial ? (
-                <p className="mt-2 text-sm text-neutral-gray-medium">Social handles are not displayed for this category.</p>
-              ) : (
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {[
-                    { label: 'LinkedIn', icon: FaLinkedinIn, key: 'linkedin' },
-                    { label: 'Twitter', icon: FaTwitter, key: 'twitter' },
-                    { label: 'Instagram', icon: FaInstagram, key: 'instagram' },
-                    { label: 'Facebook', icon: FaFacebookF, key: 'facebook' },
-                  ].map(({ label, icon: Icon, key }) => {
-                    const url = (award.socialLinks as Record<string, string> | undefined)?.[key];
-                    return url ? (
-                      <a
-                        key={key}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex cursor-pointer items-center justify-between rounded-lg border border-[#d9e1ec] px-4 py-3 text-sm font-semibold text-[#172235] transition hover:bg-[#f7f9fc]"
-                      >
-                        <span className="inline-flex items-center gap-3">
-                          <Icon className="h-4 w-4 text-[#ff3b30]" />
-                          {label}
-                        </span>
-                        <ExternalLink className="h-4 w-4 text-[#91a3bf]" />
-                      </a>
-                    ) : null;
-                  })}
-                  {!award.socialLinks?.linkedin && !award.socialLinks?.twitter && !award.socialLinks?.instagram && !award.socialLinks?.facebook && (
-                    <p className="text-sm text-neutral-gray-medium col-span-2">No social handles available.</p>
-                  )}
-                </div>
-              )}
-            </section>
           </div>
 
           <div className="flex justify-end border-t border-[#d8dfeb] bg-[#f7f9fc] px-6 py-4">

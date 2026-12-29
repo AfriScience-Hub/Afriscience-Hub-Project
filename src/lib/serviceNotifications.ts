@@ -33,6 +33,13 @@ export interface NoticeEmailPrompt {
 const NOTIFICATIONS_STORAGE_KEY = 'afrisciencehub_service_notifications_v1';
 const EMAILS_STORAGE_KEY = 'afrisciencehub_completion_notice_emails_v1';
 export const SERVICE_NOTIFICATIONS_EVENT = 'afrisciencehub:service-notifications';
+export const MAX_SERVICE_NOTIFICATIONS = 200;
+
+function emitNotificationsChange() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SERVICE_NOTIFICATIONS_EVENT));
+  }
+}
 
 function readStore<T>(key: string): T[] {
   if (typeof window === 'undefined') return [];
@@ -68,30 +75,38 @@ export function addServiceNotification(
     createdAt: new Date().toISOString(),
     read: false,
   };
-  writeStore(NOTIFICATIONS_STORAGE_KEY, [notification, ...readServiceNotifications()]);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(SERVICE_NOTIFICATIONS_EVENT));
-  }
+  writeStore(
+    NOTIFICATIONS_STORAGE_KEY,
+    [notification, ...readServiceNotifications()].slice(0, MAX_SERVICE_NOTIFICATIONS),
+  );
+  emitNotificationsChange();
   return notification;
 }
 
-export function markServiceNotificationRead(id: string): ServiceNotification[] {
+export function setServiceNotificationRead(id: string, read: boolean): ServiceNotification[] {
   const next = readServiceNotifications().map((item) =>
-    item.id === id ? { ...item, read: true } : item,
+    item.id === id ? { ...item, read } : item,
   );
   writeStore(NOTIFICATIONS_STORAGE_KEY, next);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(SERVICE_NOTIFICATIONS_EVENT));
-  }
+  emitNotificationsChange();
+  return next;
+}
+
+export function markServiceNotificationRead(id: string): ServiceNotification[] {
+  return setServiceNotificationRead(id, true);
+}
+
+export function deleteServiceNotification(id: string): ServiceNotification[] {
+  const next = readServiceNotifications().filter((item) => item.id !== id);
+  writeStore(NOTIFICATIONS_STORAGE_KEY, next);
+  emitNotificationsChange();
   return next;
 }
 
 export function markAllServiceNotificationsRead(): ServiceNotification[] {
   const next = readServiceNotifications().map((item) => ({ ...item, read: true }));
   writeStore(NOTIFICATIONS_STORAGE_KEY, next);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(SERVICE_NOTIFICATIONS_EVENT));
-  }
+  emitNotificationsChange();
   return next;
 }
 

@@ -1,20 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle, ArrowLeft, CheckCheck, Loader2, MoreVertical,
+  AlertCircle, ArrowLeft, Ban, CheckCheck, Loader2, Search, X,
 } from 'lucide-react';
 import { Avatar } from '@/app/components/Avatar';
 import { MessageBubble } from '@/app/components/messaging/MessageBubble';
 import { ChatComposer } from '@/app/components/messaging/ChatComposer';
 import { formatMessageDay } from '@/app/components/messaging/chatTime';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/app/components/ui/dropdown-menu';
 import type { ChatMessage, Conversation } from '@/lib/conversations';
+import ChatActionsMenu from './ChatActionsMenu';
 
 interface ChatPanelProps {
   conversation: Conversation | null;
@@ -22,9 +17,14 @@ interface ChatPanelProps {
   loading?: boolean;
   sending?: boolean;
   markingRead?: boolean;
+  blocked?: boolean;
   onBack: () => void;
   onSend: (message: string) => Promise<void>;
   onMarkRead: () => void;
+  onCallUser: () => void;
+  onReport: () => void;
+  onToggleBlock: () => void;
+  onDelete: () => void;
 }
 
 export default function ChatPanel({
@@ -33,26 +33,45 @@ export default function ChatPanel({
   loading = false,
   sending = false,
   markingRead = false,
+  blocked = false,
   onBack,
   onSend,
   onMarkRead,
+  onCallUser,
+  onReport,
+  onToggleBlock,
+  onDelete,
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, conversation?.id]);
 
+  useEffect(() => {
+    setSearchOpen(false);
+    setSearchTerm('');
+  }, [conversation?.id]);
+
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+
+  const visibleMessages = useMemo(() => {
+    if (!normalizedSearch) return messages;
+    return messages.filter((message) => message.text.toLowerCase().includes(normalizedSearch));
+  }, [messages, normalizedSearch]);
+
   const grouped = useMemo(() => {
     const rows: { day: string; messages: ChatMessage[] }[] = [];
-    messages.forEach((message) => {
+    visibleMessages.forEach((message) => {
       const day = formatMessageDay(message.createdAt);
       const last = rows[rows.length - 1];
       if (last && last.day === day) last.messages.push(message);
       else rows.push({ day, messages: [message] });
     });
     return rows;
-  }, [messages]);
+  }, [visibleMessages]);
 
   if (!conversation) {
     return (
@@ -88,32 +107,59 @@ export default function ChatPanel({
                 Demo
               </span>
             )}
+            {blocked && (
+              <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-red-600">
+                Blocked
+              </span>
+            )}
           </div>
           <p className="truncate text-xs font-medium text-brand-red-600">{conversation.listingName}</p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        {markingRead && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand-red-600" />}
+        <ChatActionsMenu
+          blocked={blocked}
+          onSearch={() => setSearchOpen((open) => !open)}
+          onCallUser={onCallUser}
+          onReport={onReport}
+          onToggleBlock={onToggleBlock}
+          onDelete={onDelete}
+        />
+      </header>
+
+      {searchOpen && (
+        <div className="border-b border-neutral-gray-light bg-white px-3 py-2.5 sm:px-4">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-gray-medium" />
+              <input
+                autoFocus
+                type="text"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                placeholder="Search messages by keyword..."
+                aria-label="Search messages by keyword"
+                className="w-full rounded-lg border border-neutral-gray-light py-2 pl-9 pr-3 text-xs text-neutral-black outline-none transition focus:border-brand-red-500 focus:ring-2 focus:ring-brand-red-100"
+              />
+            </div>
+            {normalizedSearch && (
+              <span className="shrink-0 text-[11px] font-medium text-neutral-gray-medium">
+                {visibleMessages.length} result{visibleMessages.length === 1 ? '' : 's'}
+              </span>
+            )}
             <button
               type="button"
-              className="rounded-full p-2 text-neutral-gray-medium transition hover:bg-neutral-gray-light hover:text-neutral-black"
-              aria-label="Conversation actions"
+              onClick={() => {
+                setSearchOpen(false);
+                setSearchTerm('');
+              }}
+              className="cursor-pointer rounded-md p-1.5 text-neutral-gray-medium transition hover:bg-neutral-gray-light hover:text-neutral-black"
+              aria-label="Close message search"
             >
-              {markingRead
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <MoreVertical className="h-4 w-4" />}
+              <X className="h-4 w-4" />
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem
-              disabled={conversation.unreadCount === 0 || conversation.isDemo}
-              onSelect={onMarkRead}
-            >
-              <CheckCheck className="h-4 w-4 text-brand-red-600" />
-              Mark as read
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
+          </div>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
         {loading ? (
@@ -121,10 +167,16 @@ export default function ChatPanel({
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-red-600" />
             Loading messages...
           </div>
-        ) : messages.length === 0 ? (
+        ) : visibleMessages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <p className="text-sm font-semibold text-neutral-black">No messages yet</p>
-            <p className="mt-1 text-xs text-neutral-gray-medium">Send a message to start this conversation.</p>
+            <p className="text-sm font-semibold text-neutral-black">
+              {normalizedSearch ? 'No matching messages' : 'No messages yet'}
+            </p>
+            <p className="mt-1 text-xs text-neutral-gray-medium">
+              {normalizedSearch
+                ? `No messages contain "${searchTerm.trim()}". Try a different keyword.`
+                : 'Send a message to start this conversation.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -150,7 +202,12 @@ export default function ChatPanel({
       </div>
 
       <footer className="border-t border-neutral-gray-light bg-white p-3 sm:p-4">
-        {conversation.isDemo ? (
+        {blocked ? (
+          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-brand-red-700">
+            <Ban className="h-4 w-4 flex-shrink-0" />
+            You have blocked this user. Unblock from the Action menu to continue messaging.
+          </div>
+        ) : conversation.isDemo ? (
           <p className="py-2 text-center text-xs text-neutral-gray-medium">
             Demo conversation preview — sending is disabled.
           </p>

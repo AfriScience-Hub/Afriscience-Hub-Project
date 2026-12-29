@@ -16,6 +16,7 @@ export const DEMO_CONVERSATION: Conversation = {
   participantId: 'demo-innovator',
   participantName: 'Dr. Wanjiku Muthoni',
   participantAvatar: 'https://images.unsplash.com/photo-1581056771107-24ca5f033842?auto=format&fit=crop&q=80&w=100',
+  participantPhone: '+254712345678',
   lastMessage: 'That sounds great. I can share the deployment plan with you.',
   lastMessageAt: at('09:42'),
   lastMessageSenderId: 'demo-innovator',

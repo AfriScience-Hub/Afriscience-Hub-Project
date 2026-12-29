@@ -36,6 +36,7 @@ export interface Conversation {
   participantId?: string;
   participantName: string;
   participantAvatar?: string;
+  participantPhone?: string;
   lastMessage: string;
   lastMessageAt: string | null;
   lastMessageSenderId?: string;
@@ -159,6 +160,23 @@ function personAvatar(value: unknown): string {
     nested.displayPhoto,
     nested.avatarUrl,
     nested.profileImage,
+  );
+}
+
+function personPhone(value: unknown): string {
+  const record = asRecord(value);
+  const profile = asRecord(record.profile);
+  const nested = asRecord(record.user ?? record.participant);
+  return textOf(
+    record.phone,
+    record.phoneNumber,
+    record.phone_number,
+    record.mobile,
+    profile.phone,
+    profile.phoneNumber,
+    nested.phone,
+    nested.phoneNumber,
+    nested.mobile,
   );
 }
 
@@ -299,6 +317,13 @@ export function normalizeConversation(rawValue: unknown, currentUserId?: string 
       'Innovator',
     ),
     participantAvatar: personAvatar(other) || textOf(raw.participantAvatar, raw.otherUserAvatar) || undefined,
+    participantPhone: personPhone(other) || textOf(
+      raw.participantPhone,
+      raw.otherUserPhone,
+      raw.counterpartyPhone,
+      raw.phone,
+      raw.phoneNumber,
+    ) || undefined,
     lastMessage: lastMessageText,
     lastMessageAt,
     lastMessageSenderId: textOf(

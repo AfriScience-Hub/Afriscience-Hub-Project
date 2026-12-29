@@ -6,19 +6,48 @@ import { Award, MapPin, Calendar, Eye, Trophy, Medal } from 'lucide-react';
 import { AWARD_WINNERS, AWARD_YEARS, AWARD_TYPES } from '@/app/data/mockData';
 import { cn } from '@/lib/utils';
 import { getTypeColor, getTypeIcon, getPositionStyle, getPositionLabel, usesMedal } from '@/app/awards/data';
+import { useAuth } from '@/app/context/AuthContext';
 import AwardDetailModal from './components/AwardDetailModal';
 
+type AwardWinner = (typeof AWARD_WINNERS)[number];
+
+const USER_AWARD_TEMPLATES: { id: string; year: number }[] = [
+  { id: 'award-1', year: 2026 },
+  { id: 'award-5', year: 2026 },
+  { id: 'award-3', year: 2025 },
+  { id: 'award-10', year: 2024 },
+];
+
+/**
+ * Awards belonging to the signed-in user over time.
+ * BACKEND: replace with GET /users/me/awards.
+ */
+function getUserAwards(userName: string): AwardWinner[] {
+  const normalized = userName.trim().toLowerCase();
+  const matched = AWARD_WINNERS.filter((award) => award.name.trim().toLowerCase() === normalized);
+  if (matched.length > 0) return matched;
+
+  const displayName = userName.trim() || 'Your Account';
+  return USER_AWARD_TEMPLATES.flatMap(({ id, year }) => {
+    const base = AWARD_WINNERS.find((award) => award.id === id);
+    return base ? [{ ...base, id: `${base.id}-user-${year}`, name: displayName, year }] : [];
+  });
+}
+
 export default function DashboardAwards() {
+  const { user } = useAuth();
   const [selectedYear, setSelectedYear] = useState<string>('2026');
   const [selectedType, setSelectedType] = useState<string>('');
-  const [selectedAward, setSelectedAward] = useState<typeof AWARD_WINNERS[0] | null>(null);
+  const [selectedAward, setSelectedAward] = useState<AwardWinner | null>(null);
+
+  const allUserAwards = useMemo(() => getUserAwards(user?.name || ''), [user?.name]);
 
   const userAwards = useMemo(() => {
-    return AWARD_WINNERS.filter(a =>
+    return allUserAwards.filter(a =>
       (!selectedYear || a.year.toString() === selectedYear) &&
       (!selectedType || a.type === selectedType)
     );
-  }, [selectedYear, selectedType]);
+  }, [allUserAwards, selectedYear, selectedType]);
 
   return (
     <div>

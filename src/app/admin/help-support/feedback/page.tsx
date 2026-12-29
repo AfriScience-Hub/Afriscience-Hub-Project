@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MessageCircle, AlertTriangle, CheckCircle, ThumbsUp, X, ChevronDown, ChevronLeft, ChevronRight, Copy, Inbox } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { readFeedbackReports, subscribeFeedbackReports, type FeedbackReport } from '@/lib/feedbackReports';
 
 const CATEGORIES = ['All Categories', 'Suggestion', 'Report', 'Sponsorship & Partnership', 'Complaint', 'Other'];
 const TYPES = ['All Types', 'Educational Institutes', 'Scientists & Technologies', 'Specialist Centers', 'Afro-Innovations', 'Voting', 'Competition', 'Awards'];
@@ -18,6 +19,29 @@ const MOCK_TICKETS = [
   { id: 'ITK-1018', title: 'I want to partner with Afrisciencehub', type: 'Specialist Centers', time: '1 day ago', timestamp: 'June 4, 2025 at 11:24 AM', status: 'Resolved', category: 'Sponsorship & Partnership', message: 'I want to partner with Afrisciencehub. Our organization is interested in sponsoring some of your programs. How can we proceed?', user: { name: 'David Osei', email: 'david.o@email.com', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200' } },
   { id: 'ITK-1017', title: 'Payment issue on competition entry', type: 'Competition', time: '2 days ago', timestamp: 'June 3, 2025 at 3:10 PM', status: 'Resolved', category: 'Other', message: 'I tried to pay for my competition entry but the payment did not go through. My account was debited though.', user: { name: 'Fatima Ali', email: 'fatima.ali@email.com', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200' } },
 ];
+
+function reportToTicket(report: FeedbackReport) {
+  const created = new Date(report.createdAt);
+  const minutes = Math.floor((Date.now() - created.getTime()) / 60000);
+  const time = minutes < 1 ? 'Just now' : minutes < 60
+    ? `${minutes} min${minutes === 1 ? '' : 's'} ago`
+    : `${Math.floor(minutes / 60)} hour${Math.floor(minutes / 60) === 1 ? '' : 's'} ago`;
+  return {
+    id: report.id,
+    title: report.title,
+    type: report.type,
+    time,
+    timestamp: Number.isNaN(created.getTime()) ? report.createdAt : created.toLocaleString('en-US'),
+    status: report.status,
+    category: report.category,
+    message: report.message,
+    user: {
+      name: report.user.name,
+      email: report.user.email,
+      avatar: report.user.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
+    },
+  };
+}
 
 const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
   'Unread': { color: 'text-blue-700', bg: 'bg-blue-50 border-blue-200' },
@@ -39,17 +63,29 @@ export default function FeedbackPage() {
   const [typeFilter, setTypeFilter] = useState(TYPES[0]);
   const [statusFilter, setStatusFilter] = useState(STATUSES[0]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [reports, setReports] = useState<FeedbackReport[]>([]);
+
+  useEffect(() => {
+    const sync = () => setReports(readFeedbackReports());
+    sync();
+    return subscribeFeedbackReports(sync);
+  }, []);
+
+  const tickets = useMemo(
+    () => [...reports.map(reportToTicket), ...MOCK_TICKETS],
+    [reports],
+  );
 
   const stats = [
-    { label: 'All', value: MOCK_TICKETS.length, icon: MessageCircle, bg: 'bg-purple-50', color: 'text-purple-600' },
-    { label: 'Unread', value: MOCK_TICKETS.filter(t => t.status === 'Unread').length, icon: MessageCircle, bg: 'bg-blue-50', color: 'text-blue-600' },
-    { label: 'In Progress', value: MOCK_TICKETS.filter(t => t.status === 'In Progress').length, icon: AlertTriangle, bg: 'bg-orange-50', color: 'text-orange-600' },
-    { label: 'Resolved', value: MOCK_TICKETS.filter(t => t.status === 'Resolved').length, icon: CheckCircle, bg: 'bg-green-50', color: 'text-green-600' },
-    { label: 'Feedback', value: MOCK_TICKETS.filter(t => t.category === 'Suggestion').length, icon: ThumbsUp, bg: 'bg-blue-50', color: 'text-blue-600' },
-    { label: 'Complaints', value: MOCK_TICKETS.filter(t => t.category === 'Complaint').length, icon: AlertTriangle, bg: 'bg-red-50', color: 'text-red-600' },
+    { label: 'All', value: tickets.length, icon: MessageCircle, bg: 'bg-purple-50', color: 'text-purple-600' },
+    { label: 'Unread', value: tickets.filter(t => t.status === 'Unread').length, icon: MessageCircle, bg: 'bg-blue-50', color: 'text-blue-600' },
+    { label: 'In Progress', value: tickets.filter(t => t.status === 'In Progress').length, icon: AlertTriangle, bg: 'bg-orange-50', color: 'text-orange-600' },
+    { label: 'Resolved', value: tickets.filter(t => t.status === 'Resolved').length, icon: CheckCircle, bg: 'bg-green-50', color: 'text-green-600' },
+    { label: 'Feedback', value: tickets.filter(t => t.category === 'Suggestion').length, icon: ThumbsUp, bg: 'bg-blue-50', color: 'text-blue-600' },
+    { label: 'Complaints', value: tickets.filter(t => t.category === 'Complaint').length, icon: AlertTriangle, bg: 'bg-red-50', color: 'text-red-600' },
   ];
 
-  const filteredTickets = MOCK_TICKETS.filter((ticket) => {
+  const filteredTickets = tickets.filter((ticket) => {
     const matchesCategory = categoryFilter === CATEGORIES[0] || ticket.category === categoryFilter;
     const matchesType = typeFilter === TYPES[0] || ticket.type === typeFilter;
     const matchesStatus = statusFilter === STATUSES[0] || ticket.status === statusFilter;

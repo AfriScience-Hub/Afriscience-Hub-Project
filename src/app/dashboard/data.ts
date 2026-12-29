@@ -158,15 +158,16 @@ export interface Notification {
   time: string;
   read: boolean;
   icon: LucideIcon;
+  href: string;
 }
 
 export const MOCK_NOTIFICATIONS: Notification[] = [
-  { id: 1, type: 'impact', title: 'Impact Application Approved', message: 'Your Impact Application for "Solar Irrigation" has been approved!', time: '1 hour ago', read: false, icon: Users },
-  { id: 2, type: 'competition', title: 'New Competition Open', message: 'New competition "Green Innovation Award 2024" is now open for submissions', time: '3 hours ago', read: false, icon: Trophy },
-  { id: 3, type: 'award', title: 'Innovator of the Month', message: 'Congratulations! You have been awarded the "Innovator of the Month" badge', time: '1 day ago', read: true, icon: Award },
-  { id: 4, type: 'message', title: 'New Message', message: 'New message from Dr. Wanjiku Muthoni regarding partnership inquiry', time: '2 days ago', read: true, icon: MessageCircle },
-  { id: 5, type: 'invoice', title: 'Invoice Paid', message: 'Invoice INV-2024-0043 has been paid', time: '2 days ago', read: false, icon: FileText },
-  { id: 6, type: 'booking', title: 'New Booking', message: 'New booking for "AgriTech Workshop Training" received', time: '3 days ago', read: true, icon: CalendarCheck },
+  { id: 1, type: 'impact', title: 'Impact Application Approved', message: 'Your Impact Application for "Solar Irrigation" has been approved!', time: '1 hour ago', read: false, icon: Users, href: '/dashboard/submissions?tab=innovation' },
+  { id: 2, type: 'competition', title: 'New Competition Open', message: 'New competition "Green Innovation Award 2024" is now open for submissions', time: '3 hours ago', read: false, icon: Trophy, href: '/competitions' },
+  { id: 3, type: 'award', title: 'Innovator of the Month', message: 'Congratulations! You have been awarded the "Innovator of the Month" badge', time: '1 day ago', read: true, icon: Award, href: '/dashboard/awards' },
+  { id: 4, type: 'message', title: 'New Message', message: 'New message from Dr. Wanjiku Muthoni regarding partnership inquiry', time: '2 days ago', read: true, icon: MessageCircle, href: '/dashboard/messages' },
+  { id: 5, type: 'invoice', title: 'Invoice Paid', message: 'Invoice INV-2024-0043 has been paid', time: '2 days ago', read: false, icon: FileText, href: '/dashboard/invoices' },
+  { id: 6, type: 'booking', title: 'New Booking', message: 'New booking for "AgriTech Workshop Training" received', time: '3 days ago', read: true, icon: CalendarCheck, href: '/dashboard/my-services' },
 ];
 
 export interface Review {
@@ -216,15 +217,15 @@ export interface Donation {
 }
 
 export const MOCK_DONATIONS: Donation[] = [
-  { id: '1', referenceNo: 'DON-2026-00001', program: 'Competition Support', amount: '250.00', currency: 'USD', date: '2026-03-15', status: 'Completed' },
-  { id: '2', referenceNo: 'DON-2026-00002', program: 'Competition Support', amount: '100.00', currency: 'USD', date: '2026-02-20', status: 'Completed' },
+  { id: '1', referenceNo: 'DON-2026-00001', program: 'AfriScience Support', amount: '250.00', currency: 'USD', date: '2026-03-15', status: 'Completed' },
+  { id: '2', referenceNo: 'DON-2026-00002', program: 'AfriScience Support', amount: '100.00', currency: 'USD', date: '2026-02-20', status: 'Completed' },
   { id: '3', referenceNo: 'DON-2026-00003', program: 'Educational Scholarships (Tertiary)', amount: '500.00', currency: 'USD', date: '2026-01-10', status: 'Completed' },
   { id: '4', referenceNo: 'DON-2025-00004', program: 'Research Support', amount: '75.00', currency: 'EUR', date: '2025-12-05', status: 'Completed' },
   { id: '5', referenceNo: 'DON-2025-00005', program: 'Career Support', amount: '150.00', currency: 'USD', date: '2025-11-18', status: 'Completed' },
   { id: '6', referenceNo: 'DON-2025-00006', program: 'Career Support', amount: '50.00', currency: 'GBP', date: '2025-10-22', status: 'Failed' },
 ];
 
-export const DONATION_PROGRAMS = ['All Programs', 'Competition Support', 'Career Support', 'Research Support', 'Educational Scholarships (Tertiary)'];
+export const DONATION_PROGRAMS = ['All Programs', 'AfriScience Support', 'Career Support', 'Research Support', 'Educational Scholarships (Tertiary)'];
 export const DONATION_YEARS = ['All Years', '2026', '2025'];
 
 export const SUBMISSION_STORAGE_KEY = 'comp_application';

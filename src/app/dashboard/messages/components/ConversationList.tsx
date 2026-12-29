@@ -41,8 +41,8 @@ export default function ConversationList({
   if (!conversations.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-        <p className="text-sm font-semibold text-neutral-black">No conversations here</p>
-        <p className="text-xs text-neutral-gray-medium">Try another listing filter.</p>
+        <p className="text-sm font-semibold text-neutral-black">No conversations found</p>
+        <p className="text-xs text-neutral-gray-medium">Try another keyword or listing filter.</p>
       </div>
     );
   }

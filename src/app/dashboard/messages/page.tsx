@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   fetchConversations,
   fetchMessages,
-  LISTING_TYPES,
   markConversationRead,
   sendMessage,
   type ChatMessage,
@@ -18,29 +17,47 @@ import {
   markScientistConversationRead,
   sendScientistMessage,
 } from '@/lib/scientistConversations';
+import { useAuth } from '@/app/context/AuthContext';
+import {
+  markConversationDeleted,
+  readBlockedConversationIds,
+  readDeletedConversationIds,
+  setConversationBlocked,
+} from '@/lib/messageSafety';
 import { cn } from '@/lib/utils';
 import ChatPanel from './components/ChatPanel';
 import ConversationList from './components/ConversationList';
 import MessagesEmptyState from './components/MessagesEmptyState';
+import MessagesModals from './components/MessagesModals';
+import MessagesToolbar from './components/MessagesToolbar';
+import { submitConversationReport } from './messageReport';
 import { DEMO_CONVERSATION, DEMO_MESSAGES } from './demoConversation';
 
 export default function MessagesPage() {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [listingFilter, setListingFilter] = useState('all');
+  const [conversationSearch, setConversationSearch] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [reportTarget, setReportTarget] = useState<Conversation | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const messagesRequestRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
-
   useEffect(() => {
     activeIdRef.current = activeId;
   }, [activeId]);
-
+  useEffect(() => {
+    setBlockedIds(readBlockedConversationIds());
+    setDeletedIds(readDeletedConversationIds());
+  }, []);
   const loadConversations = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -69,20 +86,30 @@ export default function MessagesPage() {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => {
     void loadConversations();
   }, [loadConversations]);
-
   const allConversations = useMemo(() => {
-    if (conversations.length > 0) return conversations;
-    return [DEMO_CONVERSATION];
-  }, [conversations]);
-
+    const base = conversations.length > 0 ? conversations : [DEMO_CONVERSATION];
+    return base.filter((conversation) => !deletedIds.includes(conversation.id));
+  }, [conversations, deletedIds]);
   const filteredConversations = useMemo(() => {
-    if (listingFilter === 'all') return allConversations;
-    return allConversations.filter((conversation) => conversation.listingType === listingFilter);
-  }, [allConversations, listingFilter]);
+    let rows = listingFilter === 'all'
+      ? allConversations
+      : allConversations.filter((conversation) => conversation.listingType === listingFilter);
+    const term = conversationSearch.trim().toLowerCase();
+    if (term) {
+      rows = rows.filter((conversation) =>
+        [
+          conversation.participantName,
+          conversation.listingName,
+          conversation.listingTypeLabel,
+          conversation.lastMessage,
+        ].some((value) => value?.toLowerCase().includes(term)),
+      );
+    }
+    return rows;
+  }, [allConversations, listingFilter, conversationSearch]);
 
   const activeConversation = useMemo(
     () => allConversations.find((conversation) => conversation.id === activeId) ?? null,
@@ -90,6 +117,9 @@ export default function MessagesPage() {
   );
 
   const activeMessages = activeConversation?.isDemo ? DEMO_MESSAGES : messages;
+  const activeBlocked = activeConversation
+    ? blockedIds.includes(activeConversation.id) || Boolean(activeConversation.blocked)
+    : false;
 
   const markRead = useCallback(async (conversation: Conversation, notify = true, messageId?: string) => {
     if (conversation.isDemo || conversation.unreadCount === 0) return;
@@ -148,7 +178,6 @@ export default function MessagesPage() {
     }
     void loadMessages(conversation);
   };
-
   const handleFilterChange = (value: string) => {
     messagesRequestRef.current += 1;
     setListingFilter(value);
@@ -156,7 +185,6 @@ export default function MessagesPage() {
     setMessages([]);
     setMessagesLoading(false);
   };
-
   const handleSend = async (text: string) => {
     if (!activeConversation || activeConversation.isDemo) return;
     setSending(true);
@@ -182,7 +210,38 @@ export default function MessagesPage() {
       setSending(false);
     }
   };
-
+  const handleCallUser = (conversation: Conversation) => {
+    const phone = conversation.participantPhone?.replace(/[^\d+]/g, '');
+    if (!phone) {
+      toast.error('No phone number is available for this user.');
+      return;
+    }
+    toast.info(`Calling ${conversation.participantName}...`);
+    window.location.href = `tel:${phone}`;
+  };
+  const handleToggleBlock = (conversation: Conversation) => {
+    const nextBlocked = !(blockedIds.includes(conversation.id) || Boolean(conversation.blocked));
+    setBlockedIds(setConversationBlocked(conversation.id, nextBlocked));
+    toast.success(nextBlocked ? `${conversation.participantName} has been blocked.` : `${conversation.participantName} has been unblocked.`);
+  };
+  const handleSubmitReport = (note: string) => {
+    if (!reportTarget) return;
+    submitConversationReport(reportTarget, note, user);
+    setReportTarget(null);
+    toast.success('Report submitted. Thank you for your feedback.');
+  };
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    setDeletedIds(markConversationDeleted(deleteTarget.id));
+    if (activeId === deleteTarget.id) {
+      messagesRequestRef.current += 1;
+      setActiveId(null);
+      setMessages([]);
+      setMessagesLoading(false);
+    }
+    toast.success('Conversation deleted.');
+    setDeleteTarget(null);
+  };
   return (
     <div className="space-y-5">
       <div>
@@ -204,37 +263,16 @@ export default function MessagesPage() {
       )}
 
       <div className="overflow-hidden rounded-xl border border-neutral-gray-light bg-white shadow-sm">
-        <div className={cn(
-          'flex flex-col gap-2 border-b border-neutral-gray-light bg-gradient-to-r from-brand-red-50/80 to-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
-          activeId && 'hidden lg:flex',
-        )}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="whitespace-nowrap rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-red-700 ring-1 ring-brand-red-100">
-              {filteredConversations.length} chat{filteredConversations.length === 1 ? '' : 's'}
-            </span>
-            <select
-              id="listing-filter"
-              aria-label="Filter by listing type"
-              value={listingFilter}
-              onChange={(event) => handleFilterChange(event.target.value)}
-              className="w-full min-w-[190px] rounded-lg border border-brand-navy-900 bg-white px-3 py-2 text-sm font-medium text-neutral-black outline-none transition focus:border-brand-navy-900 focus:ring-2 focus:ring-brand-navy-900/20 sm:w-auto"
-            >
-              <option value="all">All Listings</option>
-              {LISTING_TYPES.map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            onClick={() => void loadConversations()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 self-start rounded-lg border border-brand-red-200 bg-white px-3 py-2 text-xs font-semibold text-brand-red-700 transition hover:bg-brand-red-50 disabled:opacity-50 sm:self-auto"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
-          </button>
-        </div>
+        <MessagesToolbar
+          chatCount={filteredConversations.length}
+          listingFilter={listingFilter}
+          searchTerm={conversationSearch}
+          loading={loading}
+          activeId={activeId}
+          onFilterChange={handleFilterChange}
+          onSearchChange={setConversationSearch}
+          onRefresh={() => void loadConversations()}
+        />
 
         {loading ? (
           <div className="flex min-h-[420px] items-center justify-center text-sm text-neutral-gray-medium">
@@ -269,6 +307,7 @@ export default function MessagesPage() {
                   loading={messagesLoading}
                   sending={sending}
                   markingRead={markingId === activeConversation?.id}
+                  blocked={activeBlocked}
                   onBack={() => setActiveId(null)}
                   onSend={handleSend}
                   onMarkRead={() => {
@@ -276,12 +315,33 @@ export default function MessagesPage() {
                       void markRead(activeConversation, true, messages[messages.length - 1]?.id);
                     }
                   }}
+                  onCallUser={() => {
+                    if (activeConversation) handleCallUser(activeConversation);
+                  }}
+                  onReport={() => {
+                    if (activeConversation) setReportTarget(activeConversation);
+                  }}
+                  onToggleBlock={() => {
+                    if (activeConversation) handleToggleBlock(activeConversation);
+                  }}
+                  onDelete={() => {
+                    if (activeConversation) setDeleteTarget(activeConversation);
+                  }}
                 />
               </div>
             </section>
           </div>
         )}
       </div>
+
+      <MessagesModals
+        reportTarget={reportTarget}
+        deleteTarget={deleteTarget}
+        onCloseReport={() => setReportTarget(null)}
+        onSubmitReport={handleSubmitReport}
+        onCloseDelete={() => setDeleteTarget(null)}
+        onConfirmDelete={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -23,8 +23,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const pendingReviewMandates = usePendingMandates();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [notificationFilter, setNotificationFilter] = useState<string>('all');
-  const [isNotificationSubmenuOpen, setIsNotificationSubmenuOpen] = useState(false);
 
   // Load the real profile completion once so the sidebar bar is accurate on
   // every dashboard page (the thunk dedupes, so this fires a single request).
@@ -78,10 +76,6 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             completion={completion}
             unreadCount={unreadCount}
             reviewMandateCount={pendingReviewMandates.length}
-            notificationFilter={notificationFilter}
-            isNotificationSubmenuOpen={isNotificationSubmenuOpen}
-            setNotificationFilter={setNotificationFilter}
-            setIsNotificationSubmenuOpen={setIsNotificationSubmenuOpen}
             isSidebarOpen={isSidebarOpen}
           />
 
