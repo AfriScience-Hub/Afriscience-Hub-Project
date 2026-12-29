@@ -77,10 +77,10 @@ export const SIDEBAR_NAV: SidebarItem[] = [
     href: ADMIN_ROUTES.volunteers,
   },
   {
-    key: 'invoices',
-    label: 'Invoices',
+    key: 'financial-transactions',
+    label: 'Financial Transaction',
     icon: FileText,
-    href: ADMIN_ROUTES.invoices,
+    href: ADMIN_ROUTES.financialTransactions,
   },
   {
     key: 'disputed-transactions',

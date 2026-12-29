@@ -32,7 +32,7 @@ export const ADMIN_ROUTES = {
 
   volunteers: '/admin/volunteers',
 
-  invoices: '/admin/invoices',
+  financialTransactions: '/admin/financial-transactions',
   disputedTransactions: '/admin/disputed-transactions',
   notifications: '/admin/notifications',
   reportsAnalytics: '/admin/reports-analytics',

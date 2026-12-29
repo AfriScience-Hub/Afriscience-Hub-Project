@@ -49,7 +49,7 @@ export default function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-gray-medium" />
           <input
             type="text"
-            placeholder="Search users, listings, invoices, messages..."
+            placeholder="Search users, listings, transactions, messages..."
             className="w-full pl-10 pr-4 py-2 text-sm rounded-lg border border-neutral-gray-light bg-neutral-bg-light focus:bg-white focus:border-brand-red-600 focus:ring-1 focus:ring-brand-red-600 outline-none transition-colors"
           />
           <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 rounded border border-neutral-gray-light bg-white px-1.5 py-0.5 text-[10px] font-medium text-neutral-gray-medium">
