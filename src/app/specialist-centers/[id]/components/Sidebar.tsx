@@ -1,6 +1,15 @@
 'use client';
 
-import { Calendar, Star } from 'lucide-react';
+import {
+  Activity,
+  Briefcase,
+  Building2,
+  Calendar,
+  CalendarCheck,
+  Clock,
+  Star,
+  Timer,
+} from 'lucide-react';
 import { Button } from '@/app/components/ui/Button';
 import { cn, formatJoinedDate } from '@/lib/utils';
 
@@ -26,38 +35,52 @@ export default function Sidebar({ center, onBookService }: SidebarProps) {
         <h3 className="text-sm font-bold text-neutral-gray-dark uppercase tracking-wider mb-4">Center Highlights</h3>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Status</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Activity className="h-3.5 w-3.5 text-neutral-gray-medium" /> Status
+            </span>
             <span className={cn(
-              "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wide border",
+              "px-2 py-0.5 rounded text-xs font-bold tracking-wide border",
               center.status === 'Online'
                 ? "bg-green-100 text-green-700 border-green-200"
                 : "bg-neutral-bg-light text-neutral-gray-dark border-neutral-gray-light"
             )}>
-              {center.status}
+              {center.status || '—'}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Field</span>
-            <span className="text-sm text-brand-navy-900 font-medium">{center.field}</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Briefcase className="h-3.5 w-3.5 text-neutral-gray-medium" /> Field
+            </span>
+            <span className="text-sm text-brand-navy-900 font-medium">{center.field || '—'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Ownership</span>
-            <span className="text-sm text-neutral-gray-dark font-medium">{center.ownership}</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Building2 className="h-3.5 w-3.5 text-neutral-gray-medium" /> Ownership
+            </span>
+            <span className="text-sm text-neutral-gray-dark font-medium">{center.ownership || '—'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Response Time</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Timer className="h-3.5 w-3.5 text-neutral-gray-medium" /> Response Time
+            </span>
             <span className="text-sm text-brand-navy-900 font-medium">{center.responseTime || '—'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Work Days</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 text-neutral-gray-medium" /> Work Days
+            </span>
             <span className="text-sm text-neutral-gray-dark font-medium">{center.workDays || '—'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Work Hours</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-neutral-gray-medium" /> Work Hours
+            </span>
             <span className="text-sm text-neutral-gray-dark font-medium">{center.workHours || '—'}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Bookings</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <CalendarCheck className="h-3.5 w-3.5 text-neutral-gray-medium" /> Bookings
+            </span>
             <span className="text-sm text-neutral-gray-dark font-medium">{center.bookingsCount}+</span>
           </div>
           <div className="flex items-center justify-between">
@@ -69,10 +92,12 @@ export default function Sidebar({ center, onBookService }: SidebarProps) {
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-neutral-black">Rating</span>
+            <span className="text-sm text-neutral-black flex items-center gap-1.5">
+              <Star className="h-3.5 w-3.5 text-neutral-gray-medium" /> Rating
+            </span>
             <div className="flex items-center gap-1">
               <Star className="h-3 w-3 text-amber-500 fill-current" />
-              <span className="text-sm font-bold text-neutral-black">{center.rating}</span>
+              <span className="text-sm font-bold text-neutral-black">{center.rating || '—'}</span>
             </div>
           </div>
 

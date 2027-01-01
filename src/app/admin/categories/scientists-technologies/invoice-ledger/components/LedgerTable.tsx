@@ -10,6 +10,12 @@ interface LedgerTableProps {
   rows: InvoiceLedgerRow[];
   loading: boolean;
   onSettle: (row: InvoiceLedgerRow) => void;
+  /** Hide the row Action column (used by category ledgers without settle actions). */
+  hideActions?: boolean;
+  /** Heading for the net column. Defaults to "Scientist net". */
+  netLabel?: string;
+  /** Render a visible "Settlement" heading after the Payment heading. */
+  settlementHeading?: boolean;
 }
 
 function statusClass(status: string): string {
@@ -30,7 +36,14 @@ function settlementClass(status: string): string {
   return status === 'SETTLED' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700';
 }
 
-export default function LedgerTable({ rows, loading, onSettle }: LedgerTableProps) {
+export default function LedgerTable({
+  rows,
+  loading,
+  onSettle,
+  hideActions = false,
+  netLabel = 'Scientist net',
+  settlementHeading = false,
+}: LedgerTableProps) {
   if (loading) {
     return (
       <div className="py-16 text-center text-sm text-neutral-gray-medium">
@@ -59,10 +72,14 @@ export default function LedgerTable({ rows, loading, onSettle }: LedgerTableProp
             <th className="text-left font-semibold px-3 py-3 whitespace-nowrap">Client</th>
             <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Charged</th>
             <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Commission</th>
-            <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">Scientist net</th>
+            <th className="text-right font-semibold px-3 py-3 whitespace-nowrap">{netLabel}</th>
             <th className="text-left font-semibold px-3 py-3 whitespace-nowrap">Payment</th>
-            <th className="px-3 py-3" aria-label="Settlement" />
-            <th className="px-3 py-3" aria-label="Action" />
+            {settlementHeading ? (
+              <th className="text-left font-semibold px-3 py-3 whitespace-nowrap">Settlement</th>
+            ) : (
+              <th className="px-3 py-3" aria-label="Settlement" />
+            )}
+            {!hideActions && <th className="px-3 py-3" aria-label="Action" />}
           </tr>
         </thead>
         <tbody>
@@ -108,9 +125,11 @@ export default function LedgerTable({ rows, loading, onSettle }: LedgerTableProp
                     <p className="text-[10px] text-neutral-gray-medium mt-1 font-mono">{row.settlementReference}</p>
                   )}
                 </td>
-                <td className="px-3 py-3 text-right">
-                  <LedgerActionMenu canSettle={canSettle} onSettle={() => onSettle(row)} />
-                </td>
+                {!hideActions && (
+                  <td className="px-3 py-3 text-right">
+                    <LedgerActionMenu canSettle={canSettle} onSettle={() => onSettle(row)} />
+                  </td>
+                )}
               </tr>
             );
           })}

@@ -10,6 +10,10 @@ export default function CentreInvoiceLedgerPage() {
       breadcrumbLabel="Specialist Centres"
       backHref="/admin/categories/special-centres/all"
       entityLabel="Centre"
+      showPaymentFilters
+      hideActions
+      settlementHeading
+      netLabel="Center Net"
       groups={[{
         id: 'centres',
         label: 'Specialist Centres',

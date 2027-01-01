@@ -29,13 +29,30 @@ interface Props {
   backHref: string;
   entityLabel: string;
   groups: LedgerGroup[];
+  /** Show Payment / Settlement / Year filters under the Payment attempts heading. */
+  showPaymentFilters?: boolean;
+  /** Hide the table's Action column. */
+  hideActions?: boolean;
+  /** Override the net column heading (e.g. "Center Net"). */
+  netLabel?: string;
+  /** Render a visible "Settlement" heading after Payment. */
+  settlementHeading?: boolean;
 }
 
-function buildRows(group: LedgerGroup): InvoiceLedgerRow[] {
+function buildRows(group: LedgerGroup, vary = false): InvoiceLedgerRow[] {
+  const now = new Date();
   return group.listings.map((listing, index) => {
     const gross = 150000 + index * 25000;
     const commission = Math.round(gross * 0.1);
     const net = gross - commission;
+    const statuses = ['SUCCESSFUL', 'SUCCESSFUL', 'PENDING', 'EXPIRED', 'SUCCESSFUL'];
+    const status = vary ? statuses[index % statuses.length] : 'SUCCESSFUL';
+    const settled = status === 'SUCCESSFUL' && (vary ? index % 2 === 0 : index % 3 === 0);
+    const pastYear = vary && index % 3 !== 0;
+    const created = new Date(now);
+    if (pastYear) created.setFullYear(now.getFullYear() - 1);
+    created.setDate(created.getDate() - (index + 1));
+    const paid = status === 'SUCCESSFUL' ? created.toISOString() : null;
     return {
       id: `ledger-${group.id}-${listing.id}`,
       invoiceId: `INV-${String(index + 1).padStart(4, '0')}`,
@@ -55,15 +72,15 @@ function buildRows(group: LedgerGroup): InvoiceLedgerRow[] {
       scientistNetMinor: net * 100,
       scientistNet: net,
       currency: 'USD',
-      status: 'SUCCESSFUL',
-      paidAt: new Date(Date.now() - (index + 1) * 86400000).toISOString(),
-      settlementStatus: index % 3 === 0 ? 'SETTLED' : 'UNSETTLED',
-      settledAt: index % 3 === 0 ? new Date().toISOString() : null,
-      settledBy: index % 3 === 0 ? 'Admin' : null,
-      settlementReference: index % 3 === 0 ? `STL-${listing.id.slice(0, 4).toUpperCase()}` : null,
+      status,
+      paidAt: paid,
+      settlementStatus: settled ? 'SETTLED' : 'UNSETTLED',
+      settledAt: settled ? created.toISOString() : null,
+      settledBy: settled ? 'Admin' : null,
+      settlementReference: settled ? `STL-${listing.id.slice(0, 4).toUpperCase()}` : null,
       settlementNote: null,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: created.toISOString(),
+      updatedAt: created.toISOString(),
       invoice: {
         id: `invoice-${group.id}-${listing.id}`,
         invoiceNumber: `INV-${String(index + 1).padStart(4, '0')}`,
@@ -79,11 +96,24 @@ function buildRows(group: LedgerGroup): InvoiceLedgerRow[] {
 }
 
 /** Local invoice ledger used by categories that do not have a ledger endpoint yet. */
-export default function CategoryInvoiceLedger({ title, breadcrumbLabel, backHref, entityLabel, groups }: Props) {
+export default function CategoryInvoiceLedger({
+  title,
+  breadcrumbLabel,
+  backHref,
+  entityLabel,
+  groups,
+  showPaymentFilters = false,
+  hideActions = false,
+  netLabel,
+  settlementHeading = false,
+}: Props) {
   const [activeId, setActiveId] = useState(groups[0]?.id ?? '');
   const [rowsByGroup, setRowsByGroup] = useState<Record<string, InvoiceLedgerRow[]>>(() =>
-    Object.fromEntries(groups.map((group) => [group.id, buildRows(group)])),
+    Object.fromEntries(groups.map((group) => [group.id, buildRows(group, showPaymentFilters)])),
   );
+  const [paymentFilter, setPaymentFilter] = useState('All Payments');
+  const [settlementFilter, setSettlementFilter] = useState('All Settlements');
+  const [yearFilter, setYearFilter] = useState('All Years');
   const [settingsByGroup, setSettingsByGroup] = useState<Record<string, CategoryInvoiceSettings>>(() =>
     Object.fromEntries(groups.map((group) => [group.id, group.settings])),
   );
@@ -92,7 +122,26 @@ export default function CategoryInvoiceLedger({ title, breadcrumbLabel, backHref
   const [saving, setSaving] = useState(false);
 
   const group = groups.find((item) => item.id === activeId) ?? groups[0];
-  const rows = group ? rowsByGroup[group.id] ?? [] : [];
+  const allRows = group ? rowsByGroup[group.id] ?? [] : [];
+  const currentYear = new Date().getFullYear();
+  const rows = showPaymentFilters
+    ? allRows.filter((row) => {
+        const status = String(row.status || '').toUpperCase();
+        const settlement = String(row.settlementStatus || '').toUpperCase();
+        if (paymentFilter === 'Successful' && status !== 'SUCCESSFUL') return false;
+        if (paymentFilter === 'Pending' && status !== 'PENDING') return false;
+        if (paymentFilter === 'Expired' && status !== 'EXPIRED') return false;
+        if (settlementFilter === 'Settled' && settlement !== 'SETTLED') return false;
+        if (settlementFilter === 'Pending' && settlement !== 'UNSETTLED') return false;
+        if (yearFilter !== 'All Years') {
+          const stamp = row.paidAt || row.createdAt;
+          const year = stamp ? new Date(stamp).getFullYear() : null;
+          if (yearFilter === 'Current' && year !== currentYear) return false;
+          if (yearFilter === 'Past' && year === currentYear) return false;
+        }
+        return true;
+      })
+    : allRows;
 
   const settle = () => {
     if (!settleRow || !group) return;
@@ -165,8 +214,50 @@ export default function CategoryInvoiceLedger({ title, breadcrumbLabel, backHref
         <div className="border-b border-neutral-gray-light p-4">
           <h2 className="text-sm font-bold text-neutral-black">Payment attempts</h2>
           <p className="mt-0.5 text-[11px] text-neutral-gray-medium">{rows.length} record{rows.length === 1 ? '' : 's'} found.</p>
+          {showPaymentFilters && (
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value)}
+                aria-label="Payment status"
+                className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none"
+              >
+                <option>All Payments</option>
+                <option>Successful</option>
+                <option>Pending</option>
+                <option>Expired</option>
+              </select>
+              <select
+                value={settlementFilter}
+                onChange={(e) => setSettlementFilter(e.target.value)}
+                aria-label="Settlement status"
+                className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none"
+              >
+                <option>All Settlements</option>
+                <option>Settled</option>
+                <option>Pending</option>
+              </select>
+              <select
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                aria-label="Year"
+                className="px-3 py-2 rounded-lg border border-neutral-gray-light bg-white text-xs cursor-pointer outline-none"
+              >
+                <option>All Years</option>
+                <option>Past</option>
+                <option>Current</option>
+              </select>
+            </div>
+          )}
         </div>
-        <LedgerTable rows={rows} loading={false} onSettle={setSettleRow} />
+        <LedgerTable
+          rows={rows}
+          loading={false}
+          onSettle={setSettleRow}
+          hideActions={hideActions}
+          netLabel={netLabel}
+          settlementHeading={settlementHeading}
+        />
       </div>
 
       <SettleLedgerModal

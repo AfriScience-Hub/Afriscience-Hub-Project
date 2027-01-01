@@ -8,7 +8,8 @@ import { useRouter } from 'next/navigation';
 import {
   Trophy, Calendar, DollarSign, Users, CheckCircle, ShieldCheck,
   FileText, Award, BookOpen, ArrowLeft, Clock, AlertTriangle,
-  Video, Image as ImageIcon, ChevronRight, ListChecks, Scale, Gift, ClipboardCheck
+  Video, Image as ImageIcon, ChevronRight, ListChecks, Scale, Gift, ClipboardCheck,
+  Tag, Layers, Globe, Timer, Film
 } from 'lucide-react';
 import { Button } from '@/app/components/ui/Button';
 import { COMPETITIONS } from '@/app/data/mockData';
@@ -258,40 +259,56 @@ export default function CompetitionDetails() {
               <h3 className="text-sm font-bold text-neutral-gray-dark uppercase tracking-wider mb-4">Competition Info</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Type</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5 text-neutral-gray-medium" /> Type
+                  </span>
                   <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold uppercase border", getTypeColor(comp.type))}>{comp.type}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Category</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 text-neutral-gray-medium" /> Category
+                  </span>
                   <span className="text-sm text-neutral-gray-dark font-medium">{comp.category}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Country</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Globe className="h-3.5 w-3.5 text-neutral-gray-medium" /> Country
+                  </span>
                   <span className="text-sm text-neutral-gray-dark font-medium">{comp.country}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Registration</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <DollarSign className="h-3.5 w-3.5 text-neutral-gray-medium" /> Registration
+                  </span>
                   <span className="text-sm text-green-700 font-bold">{comp.registrationFee}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Deadline</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5 shrink-0">
+                    <Calendar className="h-3.5 w-3.5 text-neutral-gray-medium" /> Deadline
+                  </span>
                   <span className="text-sm text-neutral-gray-dark font-medium">
                     {new Date(comp.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Days Left</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Timer className="h-3.5 w-3.5 text-neutral-gray-medium" /> Days Left
+                  </span>
                   <span className={cn("text-sm font-bold", daysLeft <= 7 ? "text-brand-red-600" : "text-brand-navy-900")}>{daysLeft}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Media Type</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Film className="h-3.5 w-3.5 text-neutral-gray-medium" /> Media Type
+                  </span>
                   <span className="flex items-center gap-1.5 text-sm text-neutral-gray-dark font-medium">
                     {comp.mediaType === 'video' ? <Video className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
                     {comp.mediaType === 'video' ? 'Video' : 'Image'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-neutral-black">Participants</span>
+                  <span className="text-sm text-neutral-black flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5 text-neutral-gray-medium" /> Participants
+                  </span>
                   <span className="text-sm text-neutral-gray-dark font-medium">{comp.participants}</span>
                 </div>
 
